@@ -42,6 +42,11 @@ The Playwright suite needs a browser binary once per machine:
   the one high-contrast focal point. Fonts are bundled offline through
   Fontsource: Instrument Serif for display, Instrument Sans for UI, and Geist
   Mono for technical metadata.
+- Restrained glassmorphism: lightly drifting vermilion, glacier, and gold light
+  washes sit behind frosted-glass surfaces (sidebar, top bar, prompt deck,
+  composer, dial core, approval cards, and message bubbles) with translucent
+  gradients, crisp specular edges, and soft inner highlights. Blur is limited
+  to key surfaces to keep rendering light.
 - Quiet motion and micro-interactions: a skippable editorial boot reveal, a
   pointer-following paper lamp, a slowly orbiting dial, staggered message and
   approval-card entrances, and tactile hover/press/focus states. Motion uses

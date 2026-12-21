@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Quiet paper atmosphere: warm fill, drafting grid, grain, and a soft lamp
- * that follows the pointer. No canvas, no particle field — just depth. The
- * lamp stays still under prefers-reduced-motion and while the window is hidden.
+ * Quiet paper atmosphere: warm fill, slow-drifting light orbs, drafting grid,
+ * grain, and a soft lamp that follows the pointer. The orbs give the frosted
+ * glass surfaces behind them something soft to blur. No canvas, no particle
+ * field — just depth. The lamp stays still under prefers-reduced-motion and
+ * while the window is hidden.
  */
 export function AmbientField() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -47,6 +49,11 @@ export function AmbientField() {
 
   return (
     <div ref={rootRef} className="ambient" aria-hidden="true">
+      <div className="ambient-orbs">
+        <span className="ambient-orb ambient-orb-vermilion" />
+        <span className="ambient-orb ambient-orb-glacier" />
+        <span className="ambient-orb ambient-orb-gold" />
+      </div>
       <div className="ambient-lamp" />
       <div className="ambient-grid" />
       <div className="ambient-grain" />
