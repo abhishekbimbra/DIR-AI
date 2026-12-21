@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, nativeTheme } = require("electron");
 const path = require("node:path");
 
 const devServerUrl = process.env.VITE_DEV_SERVER_URL;
@@ -13,7 +13,7 @@ function createWindow() {
     minWidth: 980,
     minHeight: 640,
     title: "DIR-AI",
-    backgroundColor: "#f3f1ea",
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#10120f" : "#f3f1ea",
     show: false,
     autoHideMenuBar: true,
     webPreferences: {

@@ -50,6 +50,7 @@ export function AmbientField() {
   return (
     <div ref={rootRef} className="ambient" aria-hidden="true">
       <div className="ambient-orbs">
+        <span className="ambient-orb ambient-orb-mint" />
         <span className="ambient-orb ambient-orb-vermilion" />
         <span className="ambient-orb ambient-orb-glacier" />
         <span className="ambient-orb ambient-orb-gold" />

@@ -42,11 +42,13 @@ The Playwright suite needs a browser binary once per machine:
   the one high-contrast focal point. Fonts are bundled offline through
   Fontsource: Instrument Serif for display, Instrument Sans for UI, and Geist
   Mono for technical metadata.
-- Restrained glassmorphism: lightly drifting vermilion, glacier, and gold light
-  washes sit behind frosted-glass surfaces (sidebar, top bar, prompt deck,
-  composer, dial core, approval cards, and message bubbles) with translucent
-  gradients, crisp specular edges, and soft inner highlights. Blur is limited
-  to key surfaces to keep rendering light.
+- Visible frosted glass: drifting vermilion, glacier, gold, and mint light
+  washes sit behind translucent, saturated, blurred glass surfaces (sidebar, top
+  bar, prompt deck, composer, dial core, approval cards, and message bubbles)
+  with crisp specular edges and soft inner highlights.
+- Light and dark themes with a glass switch in the top bar. The choice is saved
+  in `localStorage` (`dir-ai:theme`); first launch follows the OS colour scheme.
+  The Electron window background also matches the OS theme while loading.
 - Quiet motion and micro-interactions: a skippable editorial boot reveal, a
   pointer-following paper lamp, a slowly orbiting dial, staggered message and
   approval-card entrances, and tactile hover/press/focus states. Motion uses
@@ -55,8 +57,9 @@ The Playwright suite needs a browser binary once per machine:
   arrow-key navigation; the transcript is a polite log region.
 - Playwright coverage (`tests/app.spec.ts`) for the boot sequence and
   reduced-motion skip, workspace preview, policy keyboard navigation, composer
-  shortcuts, the write/command/read-only approval flow, and overflow checks at
-  desktop through minimum window sizes.
+  shortcuts, the write/command/read-only approval flow, theme switching and
+  persistence, backdrop-filter presence, and overflow checks at desktop through
+  minimum window sizes.
 
 ## Intentionally not done yet
 
@@ -87,9 +90,9 @@ src/
   App.tsx          session state, transcript, approval flow
   components/      Sidebar, Transcript, Composer, ApprovalPanel,
                    WelcomeStage, BootSequence, AmbientField, BrandMark, Icons
-  lib/             demoBackend.ts (FE0 temporary adapter)
+  lib/             demoBackend.ts (FE0 temporary adapter), theme.ts
   types.ts         shared UI/protocol placeholder types
-  styles.css       warm-paper desktop layout, motion system, reduced-motion rules
+  styles.css       light/dark theme tokens, glass surfaces, layout, motion
 tests/
   app.spec.ts      Playwright e2e coverage for shell, gate, and responsive layout
 playwright.config.ts  preview server + Chromium project

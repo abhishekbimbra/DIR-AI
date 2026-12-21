@@ -6,8 +6,10 @@ import { Composer } from "./components/Composer";
 import { Sidebar } from "./components/Sidebar";
 import { Transcript } from "./components/Transcript";
 import { WelcomeStage } from "./components/WelcomeStage";
-import { SparkIcon } from "./components/Icons";
+import { MoonIcon, SparkIcon, SunIcon } from "./components/Icons";
 import { buildDemoReply } from "./lib/demoBackend";
+import { applyTheme, getInitialTheme, persistTheme } from "./lib/theme";
+import type { Theme } from "./lib/theme";
 import type { AppInfo, Message, MessageRole, PendingApproval, PolicyMode, Workspace } from "./types";
 
 const BOOT_KEY = "dir-ai:booted";
@@ -42,8 +44,21 @@ export default function App() {
   const [approval, setApproval] = useState<PendingApproval | null>(null);
   const [busy, setBusy] = useState(false);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const sendingRef = useRef(false);
   const replyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((current) => {
+      const next: Theme = current === "dark" ? "light" : "dark";
+      persistTheme(next);
+      return next;
+    });
+  }, []);
 
   const finishBoot = useCallback(() => {
     try {
@@ -194,6 +209,23 @@ export default function App() {
                 <SparkIcon />
                 Demo channel
               </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={theme === "dark"}
+                aria-label="Dark mode"
+                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                className="theme-toggle"
+                onClick={toggleTheme}
+              >
+                <span className="theme-toggle-thumb" aria-hidden="true" />
+                <span className="theme-toggle-icon theme-toggle-sun" aria-hidden="true">
+                  <SunIcon />
+                </span>
+                <span className="theme-toggle-icon theme-toggle-moon" aria-hidden="true">
+                  <MoonIcon />
+                </span>
+              </button>
             </div>
           </header>
 

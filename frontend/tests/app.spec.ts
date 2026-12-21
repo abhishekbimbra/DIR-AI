@@ -92,6 +92,64 @@ test.describe("workspace shell", () => {
     await expect(readOnly).toBeFocused();
   });
 
+  test("switches between light and dark themes, persists the choice, and keeps glass blur", async ({
+    page,
+  }) => {
+    const toggle = page.getByRole("switch", { name: "Dark mode" });
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    const filters = await page.evaluate(() =>
+      [".sidebar", ".topbar", ".prompt-deck", ".composer", ".approval-panel"].map(
+        (selector) => getComputedStyle(document.querySelector(selector)!).backdropFilter,
+      ),
+    );
+    for (const filter of filters) {
+      expect(filter).toContain("blur");
+    }
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    const paper = await page.evaluate(
+      () => getComputedStyle(document.body).backgroundColor,
+    );
+    expect(paper).toBe("rgb(16, 18, 15)");
+
+    await page.reload();
+    await expect(page.locator(".app-shell")).toHaveClass(/is-ready/);
+    const persisted = page.getByRole("switch", { name: "Dark mode" });
+    await expect(persisted).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await page.setViewportSize({ width: 966, height: 603 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expect(persisted).toBeVisible();
+
+    await persisted.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+
+  test("follows the OS dark preference on a first visit", async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: "dark" });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem("dir-ai:booted", "1");
+    });
+    await page.goto("/");
+    await expect(page.locator(".app-shell")).toHaveClass(/is-ready/);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.getByRole("switch", { name: "Dark mode" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await context.close();
+  });
+
   test("focuses the composer with Ctrl+K and sends with Enter", async ({ page }) => {
     const input = page.getByRole("textbox", { name: "Message DIR-AI" });
     await page.keyboard.press("Control+K");
