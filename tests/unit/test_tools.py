@@ -22,21 +22,23 @@ from dir_ai.tools.write_file import write_file
 def policy(tmp_path: Path) -> SandboxPolicy:
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "app.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
-    (root / "empty.txt").write_text("", encoding="utf-8")
+    (root / "app.py").write_text(
+        "def add(a, b):\n    return a + b\n", encoding="utf-8", newline="\n"
+    )
+    (root / "empty.txt").write_text("", encoding="utf-8", newline="\n")
     (root / "crlf.txt").write_bytes(b"one\r\ntwo\r\n")
     (root / "latin1.txt").write_bytes(b"caf\xe9\n")
     (root / "binary.bin").write_bytes(b"\x00\x01\x02")
-    (root / "ambiguous.txt").write_text("foo foo\n", encoding="utf-8")
-    (root / ".gitignore").write_text("ignored/\n*.log\n", encoding="utf-8")
-    (root / "debug.log").write_text("secret log\n", encoding="utf-8")
+    (root / "ambiguous.txt").write_text("foo foo\n", encoding="utf-8", newline="\n")
+    (root / ".gitignore").write_text("ignored/\n*.log\n", encoding="utf-8", newline="\n")
+    (root / "debug.log").write_text("secret log\n", encoding="utf-8", newline="\n")
     (root / "ignored").mkdir()
-    (root / "ignored" / "hidden.txt").write_text("hidden\n", encoding="utf-8")
+    (root / "ignored" / "hidden.txt").write_text("hidden\n", encoding="utf-8", newline="\n")
     (root / "sub").mkdir()
-    (root / "sub" / "nested.py").write_text("print('nested')\n", encoding="utf-8")
-    (root / ".env").write_text("TOKEN=supersecret\n", encoding="utf-8")
+    (root / "sub" / "nested.py").write_text("print('nested')\n", encoding="utf-8", newline="\n")
+    (root / ".env").write_text("TOKEN=supersecret\n", encoding="utf-8", newline="\n")
     (root / ".git").mkdir()
-    (root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+    (root / ".git" / "config").write_text("[core]\n", encoding="utf-8", newline="\n")
     return SandboxPolicy(root=root)
 
 

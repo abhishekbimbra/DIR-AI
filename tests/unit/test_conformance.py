@@ -66,7 +66,7 @@ def test_mutating_kinds_are_never_free_in_read_only() -> None:
 
 
 async def test_every_mutation_asks_for_approval(tmp_path: Path) -> None:
-    (tmp_path / "app.py").write_text("old\n", encoding="utf-8")
+    (tmp_path / "app.py").write_text("old\n", encoding="utf-8", newline="\n")
     policy = SandboxPolicy(root=tmp_path)
 
     async def runner(argv: list[str], **kwargs: Any) -> ToolResult:
@@ -96,7 +96,7 @@ async def test_every_mutation_asks_for_approval(tmp_path: Path) -> None:
     ["list_directory", "read_file", "grep", "glob"],
 )
 async def test_reads_are_free_under_default_policy(tmp_path: Path, name: str) -> None:
-    (tmp_path / "app.py").write_text("hello\n", encoding="utf-8")
+    (tmp_path / "app.py").write_text("hello\n", encoding="utf-8", newline="\n")
     policy = SandboxPolicy(root=tmp_path)
     handler = AutoDeny()
     active = ToolExecutor(policy, handler)

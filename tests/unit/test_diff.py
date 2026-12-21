@@ -12,7 +12,7 @@ from dir_ai.sandbox import PathEscapeError, SandboxPolicy
 def policy(tmp_path: Path) -> SandboxPolicy:
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "existing.txt").write_text("old line\n", encoding="utf-8")
+    (root / "existing.txt").write_text("old line\n", encoding="utf-8", newline="\n")
     (root / "latin1.txt").write_bytes(b"caf\xe9")
     return SandboxPolicy(root=root)
 

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import contextlib
 from pathlib import Path
 
 import pytest
@@ -12,15 +11,23 @@ from dir_ai.sandbox import FileTooLargeError, SandboxPolicy
 def policy(tmp_path: Path) -> SandboxPolicy:
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "a.txt").write_text("hello", encoding="utf-8")
+    (root / "a.txt").write_text("hello", encoding="utf-8", newline="\n")
     (root / "sub").mkdir()
-    (root / "sub" / "b.py").write_text("x = 1\n", encoding="utf-8")
-    (root / ".env").write_text("SECRET=1\n", encoding="utf-8")
+    (root / "sub" / "b.py").write_text("x = 1\n", encoding="utf-8", newline="\n")
+    (root / ".env").write_text("SECRET=1\n", encoding="utf-8", newline="\n")
     outside = tmp_path / "outside.txt"
-    outside.write_text("nope", encoding="utf-8")
-    with contextlib.suppress(OSError, NotImplementedError):
-        (root / "escape.txt").symlink_to(outside)
+    outside.write_text("nope", encoding="utf-8", newline="\n")
     return SandboxPolicy(root=root)
+
+
+def _make_escape_symlink(policy: SandboxPolicy) -> Path:
+    outside = policy.root.parent / "outside.txt"
+    link = policy.root / "escape.txt"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable on this platform (enable Developer Mode on Windows)")
+    return link
 
 
 def test_stat_helpers(policy: SandboxPolicy) -> None:
@@ -61,18 +68,28 @@ def test_iter_dir_and_walk(policy: SandboxPolicy) -> None:
     assert {"a.txt", "b.py", "sub"} <= walked
 
 
-def test_glob_paths_hides_denied_and_escapes(policy: SandboxPolicy) -> None:
+def test_glob_paths_hides_denied(policy: SandboxPolicy) -> None:
     matches = policy.glob_paths(policy.root, "**/*")
     rendered = {policy.relative(match).as_posix() for match in matches}
     assert "a.txt" in rendered
     assert "sub/b.py" in rendered
     assert ".env" not in rendered
+
+
+def test_glob_paths_hides_symlink_escape(policy: SandboxPolicy) -> None:
+    _make_escape_symlink(policy)
+    matches = policy.glob_paths(policy.root, "**/*")
+    rendered = {policy.relative(match).as_posix() for match in matches}
     assert "escape.txt" not in rendered
 
 
 def test_is_denied(policy: SandboxPolicy) -> None:
     assert policy.is_denied(policy.root / ".env")
-    assert policy.is_denied(policy.root / "escape.txt")
     assert policy.is_denied(policy.root.parent / "outside.txt")
     assert not policy.is_denied(policy.root / "a.txt")
     assert policy.is_denied("../a.txt")
+
+
+def test_is_denied_symlink_escape(policy: SandboxPolicy) -> None:
+    link = _make_escape_symlink(policy)
+    assert policy.is_denied(link)

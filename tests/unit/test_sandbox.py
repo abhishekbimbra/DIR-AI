@@ -26,9 +26,9 @@ def policy(tmp_path: Path) -> SandboxPolicy:
     root = tmp_path / "proj"
     root.mkdir()
     (root / "pkg").mkdir()
-    (root / "pkg" / "app.py").write_text("print('hi')\n", encoding="utf-8")
+    (root / "pkg" / "app.py").write_text("print('hi')\n", encoding="utf-8", newline="\n")
     (tmp_path / "proj-secrets").mkdir()
-    (tmp_path / "proj-secrets" / "token.txt").write_text("secret", encoding="utf-8")
+    (tmp_path / "proj-secrets" / "token.txt").write_text("secret", encoding="utf-8", newline="\n")
     return SandboxPolicy(root=root)
 
 
@@ -56,6 +56,8 @@ def test_resolves_root_itself(policy: SandboxPolicy) -> None:
         "C:relative-drive",
         "\\\\server\\share\\file",
         "//server/share/file",
+        "\\rooted\\path",
+        "/rooted/path",
         "a" * 5000,
         "a" * 300,
     ],
@@ -77,7 +79,7 @@ def test_sibling_prefix_cannot_escape(policy: SandboxPolicy) -> None:
 
 def test_symlink_to_outside_is_rejected(policy: SandboxPolicy, tmp_path: Path) -> None:
     outside = tmp_path / "outside.txt"
-    outside.write_text("nope", encoding="utf-8")
+    outside.write_text("nope", encoding="utf-8", newline="\n")
     link = policy.root / "escape.txt"
     try:
         link.symlink_to(outside)
@@ -152,7 +154,7 @@ def test_custom_policy_validation(tmp_path: Path) -> None:
     with pytest.raises(PathEscapeError):
         SandboxPolicy(root=tmp_path / "missing")
     file_path = tmp_path / "file.txt"
-    file_path.write_text("x", encoding="utf-8")
+    file_path.write_text("x", encoding="utf-8", newline="\n")
     with pytest.raises(PathEscapeError):
         SandboxPolicy(root=file_path)
     with pytest.raises(SandboxError, match="positive"):
@@ -170,7 +172,7 @@ def test_relative_and_size_checks(policy: SandboxPolicy) -> None:
     policy.check_size(target)
     policy.check_size(policy.root / "missing.txt")  # no file: no error
     big = policy.root / "big.txt"
-    big.write_text("x" * 32, encoding="utf-8")
+    big.write_text("x" * 32, encoding="utf-8", newline="\n")
     small_policy = SandboxPolicy(root=policy.root, max_file_size=8)
     with pytest.raises(FileTooLargeError):
         small_policy.check_size(big)
@@ -198,6 +200,8 @@ def test_default_policy_and_legacy_helpers(tmp_path: Path, monkeypatch: pytest.M
 def test_windows_path_detection() -> None:
     assert SandboxPolicy._looks_like_windows_absolute("C:\\x")
     assert SandboxPolicy._looks_like_windows_absolute("\\\\server\\share")
+    assert SandboxPolicy._looks_like_windows_absolute("/etc/passwd")
+    assert SandboxPolicy._looks_like_windows_absolute("\\rooted")
     assert not SandboxPolicy._looks_like_windows_absolute("pkg/app.py")
 
 

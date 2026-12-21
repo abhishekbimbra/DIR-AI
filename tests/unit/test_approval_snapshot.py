@@ -11,7 +11,9 @@ from dir_ai.sandbox import SandboxPolicy
 def test_write_approval_rendering_is_stable(snapshot: SnapshotAssertion, tmp_path: Path) -> None:
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "app.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+    (root / "app.py").write_text(
+        "def add(a, b):\n    return a + b\n", encoding="utf-8", newline="\n"
+    )
     policy = SandboxPolicy(root=root)
 
     request = request_for_write(

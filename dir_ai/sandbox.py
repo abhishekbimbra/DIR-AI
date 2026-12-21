@@ -98,8 +98,6 @@ class SandboxPolicy:
             relative = Path(raw)
         except (TypeError, ValueError) as exc:  # pragma: no cover - defensive
             raise PathEscapeError(f"Invalid path: {raw!r}") from exc
-        if relative.is_absolute():
-            raise PathEscapeError(f"Absolute paths are not allowed: {raw!r}")
 
         try:
             resolved = (self.root / relative).resolve(strict=False)
@@ -208,10 +206,11 @@ class SandboxPolicy:
 
     @staticmethod
     def _looks_like_windows_absolute(raw: str) -> bool:
-        # Reject drive-letter and UNC paths on every platform: a POSIX checkout
-        # must never treat them as relative names.
+        # Reject drive-letter, UNC, rooted, and POSIX-absolute paths on every
+        # platform: a checkout must never treat another platform's absolute
+        # path (or a root-relative Windows path) as a safe relative name.
         windows = PureWindowsPath(raw)
-        return bool(windows.drive) or raw.startswith(("\\\\", "//"))
+        return bool(windows.drive) or raw.startswith(("/", "\\"))
 
 
 def default_policy(root: str | os.PathLike[str] | None = None) -> SandboxPolicy:

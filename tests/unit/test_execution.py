@@ -24,8 +24,8 @@ from dir_ai.sandbox import SandboxPolicy
 def sandbox(tmp_path: Path) -> SandboxPolicy:
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "app.py").write_text("print('old')\n", encoding="utf-8")
-    (root / "notes.txt").write_text("hello\n", encoding="utf-8")
+    (root / "app.py").write_text("print('old')\n", encoding="utf-8", newline="\n")
+    (root / "notes.txt").write_text("hello\n", encoding="utf-8", newline="\n")
     return SandboxPolicy(root=root)
 
 
