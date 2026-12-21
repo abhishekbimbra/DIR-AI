@@ -34,15 +34,49 @@
 
   then run `wsl --shutdown` and restart.
 
-## Windows (Electron frontend, after `cp9-done`)
+## Windows (backend)
+
+1. Install Python 3.13 and `uv` (or let `uv` fetch Python 3.13).
+2. From PowerShell in the repository root:
+
+   ```powershell
+   uv sync --all-groups --python 3.13
+   Copy-Item .env.example .env
+   .venv\Scripts\python.exe scripts\gate.py 3
+   ```
+
+3. `.venv\Scripts\python.exe` is preferred over `uv run` so the interpreter
+   stays pinned to the 3.13 environment created above.
+4. Some sandbox tests create symlinks. On Windows without Developer Mode or
+   elevated privileges those tests skip automatically; enable Developer Mode
+   to run them, while the rest of the sandbox coverage still enforces the
+   policy. The test harness allows only asyncio's loopback socketpair shim;
+   external network access remains blocked by `pytest-socket`.
+5. Ollama and LM Studio run natively on `127.0.0.1` using the URLs in
+   `.env.example`.
+
+## Windows (Electron frontend)
 
 1. Clone the repository with Git (do not copy folders).
-2. Node.js 20 LTS or newer with npm or pnpm.
-3. Python is needed only for the FE5 packaging checkpoint; the backend ships as
+2. Node.js 20 LTS or newer with npm (developed with Node 22 and npm 10).
+3. The FE0 shell runs before the backend WebSocket server exists. Install and
+   start it from `frontend/`:
+
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev      # Vite on 127.0.0.1:5173 + Electron window
+   npm run build    # typecheck + production bundle
+   npm run start    # load the built frontend in Electron
+   ```
+
+   `npm run dev` uses a local demo adapter; no backend or provider key is
+   needed. See `frontend/README.md` for the current scope.
+4. Python is needed only for the FE5 packaging checkpoint; the backend ships as
    a bundled executable.
-4. The Electron app connects to `ws://127.0.0.1:<port>`; the backend binds only
-   to loopback.
-5. Verify line endings: `.gitattributes` enforces LF for source files.
+5. The Electron app will connect to `ws://127.0.0.1:<port>`; the backend binds
+   only to loopback and requires a per-launch auth token.
+6. Verify line endings: `.gitattributes` enforces LF for source files.
 
 ## Fake backend
 

@@ -36,3 +36,23 @@ Every deviation from the development plans is recorded here with a reason.
   `auto-read` and `read-only`.
 - **CLI deny-with-note syntax is `n: reason`.** This keeps the interactive
   prompt single-line while still carrying feedback to the agent.
+
+## Cross-cutting
+
+- **Backend tests run on Windows as well as Linux.** Test fixtures write LF
+  explicitly (`newline="\n"`) so diffs, snapshots, and approval labels are
+  byte-identical on every platform; production code still preserves CRLF as
+  required. On Windows, `tests/conftest.py` installs a loopback
+  `socket.socketpair` shim because asyncio's Proactor event loop needs a
+  socketpair and `pytest-socket` blocks AF_INET sockets. The guarded
+  `socket.socket` stays in place, so tests still cannot reach external
+  networks. Symlink-only sandbox tests skip when the OS refuses symlink
+  creation (Windows without Developer Mode); drive-letter, UNC, and rooted
+  paths are rejected on every platform.
+- **FE0 frontend shell started before `cp9-done`.** The user asked to begin the
+  Electron frontend now. `frontend/` contains the FE0 desktop shell with a
+  local demo adapter (`src/lib/demoBackend.ts`) because `docs/PROTOCOL.md` and
+  `docs/schema/` only appear with CP4/CP9. The adapter fabricates UI-shaped
+  demo replies and approval requests; it never touches files or the network and
+  will be replaced by the authenticated WebSocket client at CP9. Backend
+  checkpoint status is unchanged (CP4 remains next).

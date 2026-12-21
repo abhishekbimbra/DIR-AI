@@ -15,3 +15,7 @@ Updated at every checkpoint gate. Tests are cumulative.
 | CP8 | not started | — |
 | CP9 | not started | — |
 | Live | not started | — |
+
+Frontend note: the FE0 Electron shell (`frontend/`) was started early at the
+user's request while CP4 is still next. It uses a local demo adapter until the
+CP9 WebSocket protocol exists. Recorded in `docs/PLAN_CHANGES.md`.
