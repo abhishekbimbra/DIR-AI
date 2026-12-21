@@ -73,8 +73,8 @@ export function ApprovalPanel({
           </div>
           <strong>Gate is clear</strong>
           <p>
-            Proposed writes, edits, reads, and commands land here with their full
-            payload before anything runs.
+            Writes, edits, reads, and commands wait here with their full payload before anything
+            runs.
           </p>
         </div>
 
@@ -91,8 +91,7 @@ export function ApprovalPanel({
         </div>
 
         <p className="panel-note">
-          Sandbox root is locked. Every decision is recorded in the session
-          transcript.
+          Sandbox root is locked. Every decision is recorded in the session transcript.
         </p>
       </section>
     );

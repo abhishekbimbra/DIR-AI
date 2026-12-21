@@ -13,7 +13,7 @@ function createWindow() {
     minWidth: 980,
     minHeight: 640,
     title: "DIR-AI",
-    backgroundColor: "#070b14",
+    backgroundColor: "#f3f1ea",
     show: false,
     autoHideMenuBar: true,
     webPreferences: {

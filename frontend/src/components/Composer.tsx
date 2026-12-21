@@ -88,8 +88,8 @@ export function Composer({ disabled, busy, onSend }: ComposerProps) {
           <kbd>Enter</kbd> newline
         </p>
         <p className="composer-hint">
-          <kbd>Ctrl</kbd>+<kbd>K</kbd> focus <span aria-hidden="true">·</span> demo
-          engine, no file writes
+          <kbd>Ctrl</kbd>+<kbd>K</kbd> focus <span aria-hidden="true">·</span> local demo, no file
+          writes
         </p>
       </div>
     </div>

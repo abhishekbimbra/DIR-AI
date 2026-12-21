@@ -2,14 +2,8 @@ import { useRef } from "react";
 import type { KeyboardEvent } from "react";
 import type { AppInfo, PolicyMode, Workspace } from "../types";
 import { POLICY_OPTIONS } from "../lib/demoBackend";
-import {
-  ArrowUpRightIcon,
-  CoreGlyphIcon,
-  EyeIcon,
-  FolderIcon,
-  LockIcon,
-  SparkIcon,
-} from "./Icons";
+import { BrandMark } from "./BrandMark";
+import { ArrowUpRightIcon, CheckIcon, EyeIcon, FolderIcon, LockIcon, SparkIcon } from "./Icons";
 
 interface SidebarProps {
   workspace: Workspace | null;
@@ -51,21 +45,28 @@ export function Sidebar({
   return (
     <aside className="sidebar">
       <header className="brand">
-        <div className="brand-mark" aria-hidden="true">
-          <span className="brand-orbit" />
-          <CoreGlyphIcon />
+        <div className="brand-mark">
+          <BrandMark />
         </div>
         <div className="brand-copy">
           <h1>DIR-AI</h1>
           <p>Directory intelligence</p>
         </div>
-        <span className="brand-chip">local</span>
+        <span className="brand-chip">
+          <span className="brand-chip-dot" aria-hidden="true" />
+          Local
+        </span>
       </header>
 
       <section className="sidebar-section">
-        <p className="section-label">Workspace</p>
+        <p className="section-label">
+          <span>Workspace</span>
+          <span className="section-count" aria-hidden="true">
+            01
+          </span>
+        </p>
         <button type="button" className="workspace-card" onClick={onPickWorkspace}>
-          <span className="workspace-icon">
+          <span className="workspace-icon" aria-hidden="true">
             <FolderIcon />
           </span>
           <span className="workspace-copy">
@@ -80,7 +81,10 @@ export function Sidebar({
 
       <section className="sidebar-section">
         <p className="section-label" id="policy-label">
-          Approval policy
+          <span>Approval policy</span>
+          <span className="section-count" aria-hidden="true">
+            02
+          </span>
         </p>
         <div className="policy-list" role="radiogroup" aria-labelledby="policy-label">
           {POLICY_OPTIONS.map((option, index) => {
@@ -104,7 +108,9 @@ export function Sidebar({
                   <PolicyIcon />
                 </span>
                 <span className="policy-copy">{option.label}</span>
-                <span className="policy-radio" aria-hidden="true" />
+                <span className="policy-check" aria-hidden="true">
+                  {selected ? <CheckIcon /> : null}
+                </span>
               </button>
             );
           })}
@@ -113,12 +119,17 @@ export function Sidebar({
       </section>
 
       <section className="sidebar-section sidebar-spacer">
-        <p className="section-label">Guardrails</p>
+        <p className="section-label">
+          <span>Guardrails</span>
+          <span className="section-count" aria-hidden="true">
+            03
+          </span>
+        </p>
         <div className="guardrail-card">
           <div className="guardrail-head">
             <span className="status-dot" aria-hidden="true" />
-            <strong>Sandbox armed</strong>
-            <span className="guardrail-tag">demo</span>
+            <strong>Sandbox ready</strong>
+            <span className="guardrail-tag">Demo</span>
           </div>
           <dl className="guardrail-list">
             <div>
@@ -135,13 +146,13 @@ export function Sidebar({
             </div>
           </dl>
           <p className="guardrail-note">
-            Simulated transcript until the CP9 WebSocket transport lands.
+            Local simulation until the CP9 WebSocket transport lands.
           </p>
         </div>
       </section>
 
       <footer className="sidebar-footer">
-        <span>FE0 desktop shell</span>
+        <span>FE0 desktop preview</span>
         <span>
           {appInfo ? `${appInfo.platform} · Electron ${appInfo.electron}` : "browser preview"}
         </span>

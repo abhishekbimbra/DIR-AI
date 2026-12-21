@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import type { Message } from "../types";
-import { CoreGlyphIcon, UserIcon } from "./Icons";
+import { BrandMark } from "./BrandMark";
+import { UserIcon } from "./Icons";
 
 interface TranscriptProps {
   messages: Message[];
@@ -48,7 +49,7 @@ export function Transcript({ messages, busy }: TranscriptProps) {
               className={`message-avatar ${isAssistant ? "avatar-assistant" : "avatar-user"}`}
               aria-hidden="true"
             >
-              {isAssistant ? <CoreGlyphIcon /> : <UserIcon />}
+              {isAssistant ? <BrandMark /> : <UserIcon />}
             </div>
             <div className="message-stack">
               <div className="message-meta">
@@ -67,7 +68,7 @@ export function Transcript({ messages, busy }: TranscriptProps) {
           aria-label="DIR-AI is composing a reply"
         >
           <div className="message-avatar avatar-assistant" aria-hidden="true">
-            <CoreGlyphIcon />
+            <BrandMark />
           </div>
           <div className="message-stack">
             <div className="message-meta">

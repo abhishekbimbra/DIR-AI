@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { CoreGlyphIcon } from "./Icons";
+import { BrandMark } from "./BrandMark";
 
 interface BootSequenceProps {
   onDone: () => void;
 }
 
-const HOLD_MS = 1220;
-const FADE_MS = 440;
+const HOLD_MS = 1440;
+const FADE_MS = 380;
 
 export function BootSequence({ onDone }: BootSequenceProps) {
   const [leaving, setLeaving] = useState(false);
@@ -60,34 +60,24 @@ export function BootSequence({ onDone }: BootSequenceProps) {
     >
       <div className="boot-grid" aria-hidden="true" />
       <div className="boot-center">
-        <div className="boot-sigil" aria-hidden="true">
-          <span className="boot-ring boot-ring-one" />
-          <span className="boot-ring boot-ring-two" />
-          <span className="boot-ring boot-ring-three" />
-          <span className="boot-core">
-            <CoreGlyphIcon />
-          </span>
+        <div className="boot-mark">
+          <BrandMark />
         </div>
-        <p className="boot-kicker">Directory intelligence engine</p>
+        <p className="boot-kicker">Directory intelligence</p>
         <h1 className="boot-title">
-          <span>DIR</span>
-          <span className="boot-title-accent">AI</span>
+          DIR<span>—</span>AI
         </h1>
-        <p className="boot-status">Calibrating sandbox · demo channel</p>
+        <p className="boot-status">Preparing your workspace</p>
         <div className="boot-progress" aria-hidden="true">
           <span />
         </div>
         <div className="boot-lines" aria-hidden="true">
-          <span>Root policy</span>
+          <span>Policy</span>
           <span>Approval gate</span>
-          <span>Event stream</span>
+          <span>Local channel</span>
         </div>
       </div>
-      <button
-        type="button"
-        className="boot-skip"
-        onClick={() => skipRef.current()}
-      >
+      <button type="button" className="boot-skip" onClick={() => skipRef.current()}>
         Skip intro <span aria-hidden="true">Esc</span>
       </button>
     </div>

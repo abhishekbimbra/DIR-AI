@@ -192,7 +192,7 @@ export default function App() {
               </span>
               <span className="topbar-badge badge-demo">
                 <SparkIcon />
-                Demo uplink
+                Demo channel
               </span>
             </div>
           </header>
