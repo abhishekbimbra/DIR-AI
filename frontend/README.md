@@ -33,6 +33,12 @@ Run from `frontend/`:
   approve/deny actions.
 - Demo adapter (`src/lib/demoBackend.ts`) that fabricates replies and approval
   payloads for prompts containing read/write/run intents.
+- Animated "signal room" UI: a skippable boot sequence, pointer-reactive
+  canvas constellation, orbiting core, staggered reveal motion, and an
+  approval-gate alert card. Animations use transform/opacity, pause when the
+  window is hidden, and are disabled under `prefers-reduced-motion`.
+- Keyboard polish: `Ctrl/Cmd+K` focuses the composer; policy radios support
+  arrow-key navigation; the transcript is a polite log region.
 
 ## Intentionally not done yet
 
@@ -59,8 +65,9 @@ electron/
   preload.cjs      contextBridge API exposed as window.dirAi
 src/
   App.tsx          session state, transcript, approval flow
-  components/      Sidebar, Transcript, Composer, ApprovalPanel, Icons
+  components/      Sidebar, Transcript, Composer, ApprovalPanel,
+                   WelcomeStage, BootSequence, AmbientField, Icons
   lib/             demoBackend.ts (FE0 temporary adapter)
   types.ts         shared UI/protocol placeholder types
-  styles.css       dark desktop layout
+  styles.css       dark desktop layout, motion system, reduced-motion rules
 ```

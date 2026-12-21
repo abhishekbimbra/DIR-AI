@@ -54,3 +54,110 @@ export function XIcon(): JSX.Element {
     </svg>
   );
 }
+
+export function ArrowUpRightIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M7 17 17 7M8 7h9v9"
+      />
+    </svg>
+  );
+}
+
+export function SparkIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 2.5c.6 4.8 2.7 6.9 7.5 7.5-4.8.6-6.9 2.7-7.5 7.5-.6-4.8-2.7-6.9-7.5-7.5 4.8-.6 6.9-2.7 7.5-7.5Z"
+      />
+    </svg>
+  );
+}
+
+export function CoreGlyphIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 1.8 14.4 9.6 22.2 12l-7.8 2.4L12 22.2l-2.4-7.8L1.8 12l7.8-2.4L12 1.8Zm0 5.1L10.7 12 6.9 12l3.8 1.2L12 17.1l1.3-3.9 3.8-1.2-3.8-1.2L12 6.9Z"
+      />
+    </svg>
+  );
+}
+
+export function EyeIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.6 12s3.4-5.8 9.4-5.8 9.4 5.8 9.4 5.8-3.4 5.8-9.4 5.8S2.6 12 2.6 12Z"
+      />
+      <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.7" />
+    </svg>
+  );
+}
+
+export function LockIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <rect
+        x="5"
+        y="10.5"
+        width="14"
+        height="9.5"
+        rx="2.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.3v2.2"
+      />
+    </svg>
+  );
+}
+
+export function CommandIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="m5 7 5 5-5 5M13 17h6"
+      />
+    </svg>
+  );
+}
+
+export function UserIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+      <circle cx="12" cy="8.2" r="3" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        d="M5.2 20c.8-3.8 3.4-5.8 6.8-5.8s6 2 6.8 5.8"
+      />
+    </svg>
+  );
+}

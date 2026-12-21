@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import type { Message } from "../types";
+import { CoreGlyphIcon, UserIcon } from "./Icons";
 
 interface TranscriptProps {
   messages: Message[];
@@ -12,39 +14,98 @@ const ROLE_LABELS: Record<Message["role"], string> = {
   system: "Session",
 };
 
+const INLINE_TOKEN = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+
 export function Transcript({ messages, busy }: TranscriptProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endRef.current?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "end",
+    });
   }, [messages, busy]);
 
   return (
-    <div className="transcript" aria-live="polite">
-      {messages.map((message) => (
-        <article key={message.id} className={`message message-${message.role}`}>
-          <div className="message-meta">
-            <span>{ROLE_LABELS[message.role]}</span>
-            <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
-          </div>
-          <div className="message-body">{message.content}</div>
-        </article>
-      ))}
+    <div className="transcript" role="log" aria-live="polite" aria-relevant="additions">
+      {messages.map((message) => {
+        if (message.role === "system") {
+          return (
+            <article key={message.id} className="message message-system">
+              <div className="message-body">
+                <span className="system-dot" aria-hidden="true" />
+                <span>{renderContent(message.content)}</span>
+              </div>
+            </article>
+          );
+        }
+
+        const isAssistant = message.role === "assistant";
+        return (
+          <article key={message.id} className={`message message-${message.role}`}>
+            <div
+              className={`message-avatar ${isAssistant ? "avatar-assistant" : "avatar-user"}`}
+              aria-hidden="true"
+            >
+              {isAssistant ? <CoreGlyphIcon /> : <UserIcon />}
+            </div>
+            <div className="message-stack">
+              <div className="message-meta">
+                <span>{ROLE_LABELS[message.role]}</span>
+                <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
+              </div>
+              <div className="message-body">{renderContent(message.content)}</div>
+            </div>
+          </article>
+        );
+      })}
+
       {busy ? (
-        <article className="message message-assistant message-pending" aria-label="DIR-AI is thinking">
-          <div className="message-meta">
-            <span>DIR-AI</span>
+        <article
+          className="message message-assistant message-pending"
+          aria-label="DIR-AI is composing a reply"
+        >
+          <div className="message-avatar avatar-assistant" aria-hidden="true">
+            <CoreGlyphIcon />
           </div>
-          <div className="typing-dots" aria-hidden="true">
-            <span />
-            <span />
-            <span />
+          <div className="message-stack">
+            <div className="message-meta">
+              <span>DIR-AI</span>
+            </div>
+            <div className="thinking" aria-hidden="true">
+              <span className="thinking-bars">
+                <span />
+                <span />
+                <span />
+                <span />
+              </span>
+              <span className="thinking-label">Synthesizing</span>
+            </div>
           </div>
         </article>
       ) : null}
       <div ref={endRef} />
     </div>
   );
+}
+
+function renderContent(content: string): ReactNode {
+  return content.split(/\n{2,}/).map((paragraph, index) => (
+    <p key={index}>{renderInline(paragraph)}</p>
+  ));
+}
+
+function renderInline(text: string): ReactNode[] {
+  return text.split(INLINE_TOKEN).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return <code key={index}>{part.slice(1, -1)}</code>;
+    }
+    return part;
+  });
 }
 
 function formatTime(iso: string): string {

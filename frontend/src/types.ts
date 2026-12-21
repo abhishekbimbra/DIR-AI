@@ -36,6 +36,16 @@ export interface PendingApproval {
   isNew?: boolean;
 }
 
+export type SuggestionTone = "cyan" | "violet" | "amber";
+
+export interface Suggestion {
+  id: string;
+  label: string;
+  prompt: string;
+  meta: string;
+  tone: SuggestionTone;
+}
+
 export interface DemoReply {
   assistant: string;
   approval?: PendingApproval;
