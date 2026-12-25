@@ -13,7 +13,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-PROVIDERS: tuple[str, ...] = ("gemini", "groq", "mistral", "ollama", "lmstudio")
+PROVIDERS: tuple[str, ...] = ("gemini", "groq", "mistral", "ollama", "lmstudio", "fake")
 
 DEFAULT_MODELS: dict[str, str] = {
     "gemini": "gemini-2.5-flash",
@@ -21,6 +21,7 @@ DEFAULT_MODELS: dict[str, str] = {
     "mistral": "mistral-small-latest",
     "ollama": "qwen2.5-coder:7b",
     "lmstudio": "qwen2.5-coder-7b-instruct",
+    "fake": "scripted-fake",
 }
 
 _KEY_VARS: dict[str, tuple[str, ...]] = {
@@ -66,7 +67,13 @@ class Settings:
     lmstudio_base_url: str = "http://127.0.0.1:1234/v1"
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None, *, load_file: bool = False) -> Settings:
+    def from_env(
+        cls,
+        env: Mapping[str, str] | None = None,
+        *,
+        load_file: bool = False,
+        overrides: Mapping[str, Any] | None = None,
+    ) -> Settings:
         if load_file:
             load_dotenv(override=False)
         source: Mapping[str, str] = os.environ if env is None else env
@@ -91,6 +98,9 @@ class Settings:
             ollama_base_url=_text(source, "OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
             lmstudio_base_url=_text(source, "LMSTUDIO_BASE_URL", "http://127.0.0.1:1234/v1"),
         )
+        if overrides:
+            clean = {key: value for key, value in overrides.items() if value is not None}
+            settings = replace(settings, **clean)
         settings.validate()
         return settings
 

@@ -37,6 +37,15 @@ def test_lmstudio_base_url_override() -> None:
     assert settings.base_url == "http://localhost:9999/v1"
 
 
+def test_fake_provider_needs_no_key() -> None:
+    settings = Settings.from_env({"DIRAI_PROVIDER": "fake"})
+    assert settings.provider == "fake"
+    assert settings.model == DEFAULT_MODELS["fake"]
+    assert settings.requires_key is False
+    assert settings.api_key is None
+    assert settings.base_url is None
+
+
 def test_missing_key_fails_clearly() -> None:
     with pytest.raises(ConfigError) as exc:
         Settings.from_env({})
@@ -76,3 +85,17 @@ def test_with_overrides_revalidates(settings: Settings) -> None:
     assert updated.model == "other-model"
     with pytest.raises(ConfigError):
         settings.with_overrides(provider="groq")
+
+
+def test_from_env_applies_overrides_before_validation() -> None:
+    settings = Settings.from_env(
+        {"GOOGLE_API_KEY": "k", "DIRAI_PROVIDER": "gemini"},
+        overrides={"provider": "fake", "model": "f"},
+    )
+    assert (settings.provider, settings.model) == ("fake", "f")
+    unchanged = Settings.from_env(
+        {"GOOGLE_API_KEY": "k"}, overrides={"provider": None, "model": None}
+    )
+    assert unchanged.provider == "gemini"
+    with pytest.raises(ConfigError):
+        Settings.from_env({}, overrides={"provider": "nope"})

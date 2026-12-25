@@ -37,6 +37,20 @@ Every deviation from the development plans is recorded here with a reason.
 - **CLI deny-with-note syntax is `n: reason`.** This keeps the interactive
   prompt single-line while still carrying feedback to the agent.
 
+## CP5
+
+- **A `fake` provider is a first-class provider.** It is included in `PROVIDERS`
+  and `DEFAULT_MODELS`, needs no API key, and `--fake-llm` selects it. It uses
+  the same LangChain tool-calling surface as real providers, so the whole
+  backend and the WebSocket server can run offline with deterministic output.
+- **Retries live in `ProviderClient`, not the provider SDKs.** Each constructor
+  gets `max_retries=0`; retryable failures (timeouts, rate limits, connection
+  loss) are classified and retried before the first streamed chunk with
+  exponential backoff. A failure after output has started is raised, not
+  retried, so partial text is never duplicated.
+- **Provider error text is redacted of configured API keys** before it reaches
+  events, logs, or the UI.
+
 ## Cross-cutting
 
 - **Backend tests run on Windows as well as Linux.** Test fixtures write LF

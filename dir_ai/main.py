@@ -11,7 +11,7 @@ import sys
 from collections.abc import Sequence
 
 from dir_ai import __version__
-from dir_ai.config import PROVIDERS, ConfigError, Settings
+from dir_ai.config import DEFAULT_MODELS, PROVIDERS, ConfigError, Settings
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,10 +34,18 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
+    overrides: dict[str, str] = {}
+    if args.provider:
+        overrides["provider"] = args.provider
+    if args.model:
+        overrides["model"] = args.model
+    if args.fake_llm:
+        overrides["provider"] = "fake"
+        if not args.model:
+            overrides["model"] = DEFAULT_MODELS["fake"]
+
     try:
-        settings = Settings.from_env(load_file=True).with_overrides(
-            provider=args.provider, model=args.model
-        )
+        settings = Settings.from_env(load_file=True, overrides=overrides)
     except ConfigError as exc:
         print(f"[DIR-AI] Configuration error:\n{exc}", file=sys.stderr)
         return 2
