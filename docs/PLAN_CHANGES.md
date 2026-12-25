@@ -96,6 +96,27 @@ Every deviation from the development plans is recorded here with a reason.
   earlier "command runner is not configured" failure path is replaced by a
   default-runner execution test.
 
+## CP8
+
+- **Project context is built per loop and appended to the system prompt.**
+  `dir_ai/context.py` reads a fixed list of root rule files (`AGENTS.md`,
+  `CLAUDE.md`, `.cursorrules`, `.windsurfrules`,
+  `.github/copilot-instructions.md`) and a bounded repository map; both are
+  read only through `SandboxPolicy`. `build_agent_loop` includes the context by
+  default and remains overridable with an explicit `system_prompt` or
+  `include_project_context=False`.
+- **The repository map walks with `SandboxPolicy.iter_dir` instead of
+  `walk`.** It prunes denied, gitignored, symlinked, and generated/VCS/cache
+  directories (`node_modules`, `.venv`, `__pycache__`, etc.) before descending,
+  so a large workspace is never enumerated in full. Output is deterministic:
+  root files first, then subdirectories, each sorted by name.
+- **Symbol outlines are lightweight regex scanners, not an index.** Only
+  top-level Python, JavaScript/TypeScript, Go, and Rust declarations are
+  listed, with per-file file-size, symbol-count, file-count, and character
+  caps. Rule content is capped per file and in total and marked truncated.
+  Non-rule files are never read for content. The generated prompt states that
+  repository context cannot override sandbox, approval, or security rules.
+
 ## Cross-cutting
 
 - **Backend tests run on Windows as well as Linux.** Test fixtures write LF

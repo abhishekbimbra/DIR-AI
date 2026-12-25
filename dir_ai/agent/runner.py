@@ -8,8 +8,10 @@ import os
 from rich.console import Console
 
 from dir_ai.agent.loop import AgentLoop, Emit, EventApprovalHandler, TurnResult
+from dir_ai.agent.prompts import SYSTEM_PROMPT
 from dir_ai.approval import ApprovalHandler, CliApprovalHandler
 from dir_ai.config import Settings
+from dir_ai.context import build_project_context, build_system_prompt
 from dir_ai.events import (
     AssistantDelta,
     ErrorEvent,
@@ -51,14 +53,20 @@ def build_agent_loop(
     provider: ProviderClient | None = None,
     sandbox: SandboxPolicy | None = None,
     console_override: Console | None = None,
+    system_prompt: str | None = None,
+    include_project_context: bool = True,
 ) -> AgentLoop:
-    """Wire sandbox, approval events, executor, and provider into a loop."""
+    """Wire sandbox, approval events, executor, context, and provider into a loop."""
     policy = sandbox or default_policy(root)
     sink = emit or cli_emitter(console_override)
     approval = EventApprovalHandler(handler or CliApprovalHandler(), sink)
     executor = ToolExecutor(policy, approval)
     client = provider or create_provider_client(settings)
-    return AgentLoop(executor, client, settings, sink)
+    if system_prompt is None:
+        system_prompt = SYSTEM_PROMPT
+        if include_project_context:
+            system_prompt = build_system_prompt(SYSTEM_PROMPT, build_project_context(policy))
+    return AgentLoop(executor, client, settings, sink, system_prompt=system_prompt)
 
 
 async def run_agent_async(
