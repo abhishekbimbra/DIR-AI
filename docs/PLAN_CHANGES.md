@@ -51,6 +51,29 @@ Every deviation from the development plans is recorded here with a reason.
 - **Provider error text is redacted of configured API keys** before it reaches
   events, logs, or the UI.
 
+## CP6
+
+- **The agent is a native async tool-calling loop over `ProviderClient`, not
+  LangChain's ReAct executor.** `dir_ai/agent/loop.py` streams assistant
+  messages, accumulates tool calls (including malformed ones, reported as
+  invalid-argument tool results with matching `ToolMessage`s), executes every
+  real call through `ToolExecutor.call`, and emits typed protocol events.
+  `EventApprovalHandler` wraps any approval handler so `approval.request` and
+  `approval.resolved` are always emitted around the decision.
+- **Tool schemas live in `dir_ai/tools/schemas.py`, independent of LangChain
+  tool objects.** Names match `ToolExecutor` methods exactly, so a model tool
+  call maps directly to `executor.call(name, **args)` and the agent package
+  never imports raw tool modules.
+- **`langchain-classic` and `dir_ai/middleware/` were removed.**
+  `middleware/callbacks.py` only served the legacy ReAct runner;
+  `middleware/approval.py` was an unused placeholder superseded by
+  `dir_ai.approval` and `ToolExecutor`. The synchronous `build_tools()`
+  registry remains as a legacy CLI adapter until CP7 wires `run_command`.
+- **A turn ends with `status: denied` only when the last tool result was a
+  denial and the model produced no final text.** If the model acknowledges
+  the denial in text, the turn is `completed`; status always reflects the
+  user-visible outcome rather than guessing intent.
+
 ## Cross-cutting
 
 - **Backend tests run on Windows as well as Linux.** Test fixtures write LF

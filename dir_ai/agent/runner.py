@@ -1,74 +1,98 @@
-"""Agent layer — transitional LangChain ReAct implementation.
-
-This module is replaced by the native tool-calling loop in CP6. Until then it
-keeps the CLI usable while the typed event stream and tools are rebuilt.
-"""
+"""CLI-facing runner around the native tool-calling agent loop."""
 
 from __future__ import annotations
 
-from langchain_classic.agents import AgentExecutor, create_react_agent
-from langchain_core.prompts import PromptTemplate
-from langchain_google_genai import ChatGoogleGenerativeAI
+import asyncio
+import os
 
-from dir_ai.config import ConfigError, Settings
-from dir_ai.middleware.callbacks import DirAICallbackHandler
-from dir_ai.tools.registry import get_tools
+from rich.console import Console
 
-REACT_TEMPLATE = """Answer the following questions as best you can. You have access to the following tools:
+from dir_ai.agent.loop import AgentLoop, Emit, EventApprovalHandler, TurnResult
+from dir_ai.approval import ApprovalHandler, CliApprovalHandler
+from dir_ai.config import Settings
+from dir_ai.events import (
+    AssistantDelta,
+    ErrorEvent,
+    Event,
+    ToolResultEvent,
+    TurnDone,
+)
+from dir_ai.execution import ToolExecutor
+from dir_ai.providers import ProviderClient, create_provider_client
+from dir_ai.sandbox import SandboxPolicy, default_policy
 
-{tools}
-
-Use the following format:
-
-Question: the input question you must answer
-Thought: you should always think about what to do
-Action: the action to take, should be one of [{tool_names}]
-Action Input: the input to the action
-Observation: the result of the action
-... (this Thought/Action/Action Input/Observation can repeat N times)
-Thought: I now know the final answer
-Final Answer: the final answer to the original input question
-
-Begin!
-
-Question: {input}
-Thought:{agent_scratchpad}"""
-
-REACT_PROMPT = PromptTemplate.from_template(REACT_TEMPLATE)
-
-_agent_executor: AgentExecutor | None = None
+console = Console()
 
 
-def build_agent(settings: Settings) -> AgentExecutor:
-    if settings.provider != "gemini":
-        raise ConfigError("The transitional CLI agent supports only the gemini provider.")
-    if not settings.google_api_key:
-        raise ConfigError("GOOGLE_API_KEY is required for the gemini provider.")
+def cli_emitter(active_console: Console | None = None) -> Emit:
+    """Render loop events to the terminal as they arrive."""
+    target = active_console or console
 
-    llm = ChatGoogleGenerativeAI(
-        model=settings.model,
-        google_api_key=settings.google_api_key,
-        temperature=settings.temperature,
-        timeout=settings.timeout,
+    async def emit(event: Event) -> None:
+        if isinstance(event, AssistantDelta):
+            target.print(event.text, end="", markup=False, highlight=False)
+        elif isinstance(event, ToolResultEvent):
+            status = "ok" if event.ok else f"failed ({event.error_code or 'error'})"
+            target.print(f"\n  [dim]tool {event.tool}: {status}[/dim]")
+        elif isinstance(event, ErrorEvent):
+            target.print(f"\n  [bold red]Error:[/bold red] {event.message}")
+        elif isinstance(event, TurnDone):
+            target.print()
+
+    return emit
+
+
+def build_agent_loop(
+    settings: Settings,
+    *,
+    root: str | os.PathLike[str] | None = None,
+    handler: ApprovalHandler | None = None,
+    emit: Emit | None = None,
+    provider: ProviderClient | None = None,
+    sandbox: SandboxPolicy | None = None,
+    console_override: Console | None = None,
+) -> AgentLoop:
+    """Wire sandbox, approval events, executor, and provider into a loop."""
+    policy = sandbox or default_policy(root)
+    sink = emit or cli_emitter(console_override)
+    approval = EventApprovalHandler(handler or CliApprovalHandler(), sink)
+    executor = ToolExecutor(policy, approval)
+    client = provider or create_provider_client(settings)
+    return AgentLoop(executor, client, settings, sink)
+
+
+async def run_agent_async(
+    user_input: str,
+    settings: Settings,
+    *,
+    turn_id: str | None = None,
+    root: str | os.PathLike[str] | None = None,
+    handler: ApprovalHandler | None = None,
+    emit: Emit | None = None,
+    provider: ProviderClient | None = None,
+    sandbox: SandboxPolicy | None = None,
+    console_override: Console | None = None,
+) -> TurnResult:
+    loop = build_agent_loop(
+        settings,
+        root=root,
+        handler=handler,
+        emit=emit,
+        provider=provider,
+        sandbox=sandbox,
+        console_override=console_override,
     )
-    tools = get_tools()
-    agent = create_react_agent(llm=llm, tools=tools, prompt=REACT_PROMPT)
-    return AgentExecutor(
-        agent=agent,
-        tools=tools,
-        verbose=False,
-        handle_parsing_errors=True,
-        max_iterations=settings.max_iterations,
-        callbacks=[DirAICallbackHandler()],
-    )
+    return await loop.run_turn(user_input, turn_id=turn_id)
 
 
-def run_agent(user_input: str, settings: Settings) -> None:
-    global _agent_executor
-    from dir_ai.ui.renderer import print_planning
+def run_agent(
+    user_input: str,
+    settings: Settings,
+    *,
+    handler: ApprovalHandler | None = None,
+) -> None:
+    """Synchronous CLI entry point (kept for the interactive REPL)."""
+    asyncio.run(run_agent_async(user_input, settings, handler=handler))
 
-    if _agent_executor is None:
-        _agent_executor = build_agent(settings)
 
-    print_planning()
-    _agent_executor.invoke({"input": user_input})
+__all__ = ["build_agent_loop", "cli_emitter", "run_agent", "run_agent_async"]

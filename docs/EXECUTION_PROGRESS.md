@@ -10,7 +10,7 @@ Updated at every checkpoint gate. Tests are cumulative.
 | CP3 | done | 171 tests, approval/policy/diff/sandbox 100% |
 | CP4 | done | 201 tests, events 100% branch, PROTOCOL.md + 12 schemas |
 | CP5 | done | 231 tests, events/providers 100% branch, fake provider + --fake-llm |
-| CP6 | not started | — |
+| CP6 | done | 253 tests, 88% cov; native tool-calling loop + schema tool defs; agent/schemas 100% branch |
 | CP7 | not started | — |
 | CP8 | not started | — |
 | CP9 | not started | — |
