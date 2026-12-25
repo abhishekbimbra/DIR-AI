@@ -11,7 +11,7 @@ Updated at every checkpoint gate. Tests are cumulative.
 | CP4 | done | 201 tests, events 100% branch, PROTOCOL.md + 12 schemas |
 | CP5 | done | 231 tests, events/providers 100% branch, fake provider + --fake-llm |
 | CP6 | done | 253 tests, 88% cov; native tool-calling loop + schema tool defs; agent/schemas 100% branch |
-| CP7 | not started | — |
+| CP7 | done | 310 tests, 89% cov; async no-shell command runner, timeout kill, UTF-8 bounded output, `ErrorCode.TIMEOUT`; command 100% branch |
 | CP8 | not started | — |
 | CP9 | not started | — |
 | Live | not started | — |

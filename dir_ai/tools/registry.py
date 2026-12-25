@@ -82,6 +82,13 @@ def build_tools(policy: SandboxPolicy, executor: object | None = None) -> list[B
         """Find paths matching a glob such as '**/*.py'."""
         return _run(active.glob(pattern, path=path, max_results=max_results))
 
+    @tool
+    def run_command_tool(
+        argv: list[str], cwd: str = ".", timeout: float = 30.0, reason: str = ""
+    ) -> str:
+        """Run a local command without a shell. Requires approval."""
+        return _run(active.run_command(argv, cwd=cwd, timeout=timeout, reason=reason))
+
     return [
         list_directory_tool,
         read_file_tool,
@@ -89,6 +96,7 @@ def build_tools(policy: SandboxPolicy, executor: object | None = None) -> list[B
         edit_file_tool,
         grep_tool,
         glob_tool,
+        run_command_tool,
     ]
 
 

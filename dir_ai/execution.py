@@ -17,6 +17,12 @@ from dir_ai.approval import (
 from dir_ai.policy import ApprovalPolicy, PolicyMode
 from dir_ai.results import ErrorCode, ToolResult
 from dir_ai.sandbox import SandboxError, SandboxPolicy
+from dir_ai.tools.command import (
+    CommandArgumentError,
+    default_command_runner,
+    normalize_command_argv,
+    normalize_command_timeout,
+)
 from dir_ai.tools.edit_file import edit_file
 from dir_ai.tools.glob import glob_paths
 from dir_ai.tools.grep import grep
@@ -58,7 +64,7 @@ class ToolExecutor:
         self.approval = approval
         self.approval_policy = approval_policy or ApprovalPolicy()
         self.request_id_factory = request_id_factory
-        self.command_runner = command_runner
+        self.command_runner: CommandRunner = command_runner or default_command_runner
 
     async def _authorize(
         self, kind: ApprovalKind, request: ApprovalRequest | None
@@ -167,27 +173,35 @@ class ToolExecutor:
         reason: str = "",
     ) -> ToolResult:
         try:
+            normalized_argv = normalize_command_argv(argv)
+            normalized_timeout = normalize_command_timeout(timeout)
+        except CommandArgumentError as exc:
+            return ToolResult.failure(ErrorCode.INVALID_ARGUMENT, str(exc))
+        if not isinstance(reason, str):
+            return ToolResult.failure(ErrorCode.INVALID_ARGUMENT, "reason must be a string.")
+        try:
             resolved_cwd = self.sandbox.resolve(cwd, operation="list")
         except SandboxError as exc:
             return ToolResult.failure(ErrorCode.DENIED, str(exc))
-        if not argv:
-            return ToolResult.failure(ErrorCode.INVALID_ARGUMENT, "argv must not be empty.")
+        if not self.sandbox.exists(resolved_cwd):
+            return ToolResult.failure(ErrorCode.NOT_FOUND, f"Path not found: {cwd}")
+        if not self.sandbox.is_dir(resolved_cwd):
+            return ToolResult.failure(ErrorCode.NOT_A_DIRECTORY, f"Not a directory: {cwd}")
         request = request_for_command(
-            argv,
+            list(normalized_argv),
             cwd=str(resolved_cwd),
-            timeout=timeout,
+            timeout=normalized_timeout,
             request_id=self.request_id_factory(),
             reason=reason,
         )
         denied = await self._authorize(ApprovalKind.COMMAND, request)
         if denied:
             return denied
-        if self.command_runner is None:
-            return ToolResult.failure(
-                ErrorCode.INVALID_ARGUMENT, "Command execution is not configured."
-            )
         return await self.command_runner(
-            argv, cwd=resolved_cwd, timeout=timeout, sandbox=self.sandbox
+            list(normalized_argv),
+            cwd=resolved_cwd,
+            timeout=normalized_timeout,
+            sandbox=self.sandbox,
         )
 
     async def call(self, name: str, /, **arguments: object) -> ToolResult:

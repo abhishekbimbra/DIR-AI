@@ -74,6 +74,28 @@ Every deviation from the development plans is recorded here with a reason.
   the denial in text, the turn is `completed`; status always reflects the
   user-visible outcome rather than guessing intent.
 
+## CP7
+
+- **`run_command` now runs processes by default, without a shell.**
+  `dir_ai/tools/command.py` executes argv through
+  `asyncio.create_subprocess_exec` with stdin closed, a working directory
+  resolved inside the sandbox, UTF-8 output decoded with replacement, and
+  bounded capture (`MAX_COMMAND_OUTPUT_CHARS = 20_000`, with `truncated` set
+  whenever bytes or final formatted text are dropped). `ToolExecutor` still
+  accepts an injected `command_runner` for tests or alternate hosts.
+- **`ErrorCode.TIMEOUT` was added.** A timeout kills the process tree (process
+  group on POSIX, `taskkill /F /T` on Windows, falling back to `Process.kill`)
+  and returns `ok=False, error_code=timeout` with partial output. A nonzero
+  exit returns `command_failed`; a missing executable returns `not_found`;
+  permission and other launch errors return `command_failed`; malformed argv,
+  timeouts, and output caps return `invalid_argument` before any approval
+  prompt. Generated schemas in `docs/schema/` were regenerated for the new
+  enum value.
+- **The legacy tool registry now includes `run_command_tool`.** The
+  conformance tests check all seven `TOOL_KINDS` in the registry, and the
+  earlier "command runner is not configured" failure path is replaced by a
+  default-runner execution test.
+
 ## Cross-cutting
 
 - **Backend tests run on Windows as well as Linux.** Test fixtures write LF

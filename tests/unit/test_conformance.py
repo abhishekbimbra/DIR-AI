@@ -39,8 +39,6 @@ def test_registry_tools_are_executor_backed() -> None:
     source = (PACKAGE / "tools" / "registry.py").read_text(encoding="utf-8")
     assert "ToolExecutor" in source
     for method in TOOL_KINDS:
-        if method == "run_command":
-            continue  # wired to the registry in CP7
         assert f"active.{method}(" in source
 
 
@@ -54,6 +52,7 @@ def test_registry_names_match_executor_names(tmp_path: Path) -> None:
         "edit_file_tool",
         "grep_tool",
         "glob_tool",
+        "run_command_tool",
     }
 
 

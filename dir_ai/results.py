@@ -20,6 +20,8 @@ class ErrorCode(StrEnum):
     NO_MATCH = "no_match"
     AMBIGUOUS = "ambiguous"
     IO_ERROR = "io_error"
+    COMMAND_FAILED = "command_failed"
+    TIMEOUT = "timeout"
     UNKNOWN = "unknown"
 
 

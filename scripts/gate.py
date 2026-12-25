@@ -40,6 +40,7 @@ STRICT_MODULES: dict[int, tuple[str, ...]] = {
     4: ("dir_ai.events",),
     5: ("dir_ai.events", "dir_ai.providers"),
     6: ("dir_ai.agent", "dir_ai.tools.schemas"),
+    7: ("dir_ai.tools.command",),
 }
 
 

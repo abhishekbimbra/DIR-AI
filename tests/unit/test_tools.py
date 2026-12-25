@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -263,7 +264,7 @@ def test_glob_truncates(policy: SandboxPolicy) -> None:
 # -- registry -----------------------------------------------------------------
 
 
-def test_registry_builds_six_typed_tools(policy: SandboxPolicy) -> None:
+def test_registry_builds_seven_typed_tools(policy: SandboxPolicy) -> None:
     tools = build_tools(policy, ToolExecutor(policy, AutoApprove()))
     assert [tool.name for tool in tools] == [
         "list_directory_tool",
@@ -272,7 +273,18 @@ def test_registry_builds_six_typed_tools(policy: SandboxPolicy) -> None:
         "edit_file_tool",
         "grep_tool",
         "glob_tool",
+        "run_command_tool",
     ]
     payload = json.loads(tools[1].invoke({"filename": "app.py"}))
     assert payload["ok"] is True
     assert "return a + b" in payload["output"]
+
+
+def test_registry_command_tool_goes_through_executor(policy: SandboxPolicy) -> None:
+    tools = build_tools(policy, ToolExecutor(policy, AutoApprove()))
+    command_tool = tools[-1]
+    payload = json.loads(
+        command_tool.invoke({"argv": [sys.executable, "-c", "print('registry-ok')"]})
+    )
+    assert payload["ok"] is True
+    assert "registry-ok" in payload["output"]

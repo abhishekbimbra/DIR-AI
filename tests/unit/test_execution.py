@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -167,9 +168,14 @@ async def test_denied_command_never_runs(sandbox: SandboxPolicy) -> None:
     assert calls == []
 
 
-async def test_command_without_runner_fails_after_approval(sandbox: SandboxPolicy) -> None:
-    result = await executor(sandbox, AutoApprove()).run_command(["ls"])
-    assert result.error_code == ErrorCode.INVALID_ARGUMENT
+async def test_command_without_explicit_runner_uses_default_runner(
+    sandbox: SandboxPolicy,
+) -> None:
+    result = await executor(sandbox, AutoApprove()).run_command(
+        [sys.executable, "-c", "print('default-runner-ok')"]
+    )
+    assert result.ok, result.output
+    assert "default-runner-ok" in result.output
 
 
 async def test_command_validation(sandbox: SandboxPolicy) -> None:
@@ -177,8 +183,25 @@ async def test_command_validation(sandbox: SandboxPolicy) -> None:
     assert (
         await executor(sandbox, handler).run_command([])
     ).error_code == ErrorCode.INVALID_ARGUMENT
-    escaped = await executor(sandbox, handler).run_command(["ls"], cwd="../")
-    assert escaped.error_code == ErrorCode.DENIED
+    assert (
+        await executor(sandbox, handler).run_command(["ls"], timeout=0)
+    ).error_code == ErrorCode.INVALID_ARGUMENT
+    assert (
+        await executor(sandbox, handler).run_command("ls")  # type: ignore[arg-type]
+    ).error_code == ErrorCode.INVALID_ARGUMENT
+    assert (
+        await executor(sandbox, handler).run_command(["ls"], cwd="../")
+    ).error_code == ErrorCode.DENIED
+    assert (
+        await executor(sandbox, handler).run_command(["ls"], cwd="missing")
+    ).error_code == ErrorCode.NOT_FOUND
+    assert (
+        await executor(sandbox, handler).run_command(["ls"], cwd="app.py")
+    ).error_code == ErrorCode.NOT_A_DIRECTORY
+    assert (
+        await executor(sandbox, handler).run_command(["ls"], reason=123)  # type: ignore[arg-type]
+    ).error_code == ErrorCode.INVALID_ARGUMENT
+    assert handler.requests == []
 
 
 async def test_call_dispatch_and_errors(sandbox: SandboxPolicy) -> None:

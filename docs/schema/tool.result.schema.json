@@ -14,6 +14,8 @@
         "no_match",
         "ambiguous",
         "io_error",
+        "command_failed",
+        "timeout",
         "unknown"
       ],
       "title": "ErrorCode",
