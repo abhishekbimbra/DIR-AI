@@ -1,0 +1,67 @@
+{
+  "$defs": {
+    "TurnStatus": {
+      "enum": [
+        "completed",
+        "denied",
+        "error",
+        "cancelled"
+      ],
+      "title": "TurnStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": 1,
+      "default": 1,
+      "title": "Protocol",
+      "type": "integer"
+    },
+    "type": {
+      "const": "turn.done",
+      "default": "turn.done",
+      "title": "Type",
+      "type": "string"
+    },
+    "turn_id": {
+      "minLength": 1,
+      "title": "Turn Id",
+      "type": "string"
+    },
+    "message_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Message Id"
+    },
+    "status": {
+      "$ref": "#/$defs/TurnStatus"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    }
+  },
+  "required": [
+    "turn_id",
+    "status"
+  ],
+  "title": "TurnDone",
+  "type": "object"
+}

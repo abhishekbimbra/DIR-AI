@@ -1,0 +1,50 @@
+{
+  "$defs": {
+    "PolicyMode": {
+      "enum": [
+        "ask-all",
+        "auto-read",
+        "read-only"
+      ],
+      "title": "PolicyMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": 1,
+      "default": 1,
+      "title": "Protocol",
+      "type": "integer"
+    },
+    "type": {
+      "const": "session.start",
+      "default": "session.start",
+      "title": "Type",
+      "type": "string"
+    },
+    "token": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Token",
+      "type": "string"
+    },
+    "workspace": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Workspace",
+      "type": "string"
+    },
+    "mode": {
+      "$ref": "#/$defs/PolicyMode",
+      "default": "auto-read"
+    }
+  },
+  "required": [
+    "token",
+    "workspace"
+  ],
+  "title": "SessionStart",
+  "type": "object"
+}

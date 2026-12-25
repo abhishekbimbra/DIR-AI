@@ -1,0 +1,36 @@
+{
+  "$defs": {
+    "PolicyMode": {
+      "enum": [
+        "ask-all",
+        "auto-read",
+        "read-only"
+      ],
+      "title": "PolicyMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": 1,
+      "default": 1,
+      "title": "Protocol",
+      "type": "integer"
+    },
+    "type": {
+      "const": "policy.changed",
+      "default": "policy.changed",
+      "title": "Type",
+      "type": "string"
+    },
+    "mode": {
+      "$ref": "#/$defs/PolicyMode"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "title": "PolicyChanged",
+  "type": "object"
+}

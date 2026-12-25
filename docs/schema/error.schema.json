@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "ProtocolErrorCode": {
+      "description": "Error codes for protocol/session failures (not tool results).",
+      "enum": [
+        "auth_failed",
+        "invalid_message",
+        "protocol_version",
+        "session_required",
+        "already_started",
+        "invalid_workspace",
+        "invalid_turn",
+        "busy",
+        "max_iterations",
+        "provider_error",
+        "internal_error"
+      ],
+      "title": "ProtocolErrorCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": 1,
+      "default": 1,
+      "title": "Protocol",
+      "type": "integer"
+    },
+    "type": {
+      "const": "error",
+      "default": "error",
+      "title": "Type",
+      "type": "string"
+    },
+    "code": {
+      "$ref": "#/$defs/ProtocolErrorCode"
+    },
+    "message": {
+      "title": "Message",
+      "type": "string"
+    },
+    "turn_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Turn Id"
+    },
+    "request_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Request Id"
+    }
+  },
+  "required": [
+    "code",
+    "message"
+  ],
+  "title": "ErrorEvent",
+  "type": "object"
+}

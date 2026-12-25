@@ -1,0 +1,67 @@
+{
+  "$defs": {
+    "PolicyMode": {
+      "enum": [
+        "ask-all",
+        "auto-read",
+        "read-only"
+      ],
+      "title": "PolicyMode",
+      "type": "string"
+    },
+    "WorkspaceInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "name"
+      ],
+      "title": "WorkspaceInfo",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": 1,
+      "default": 1,
+      "title": "Protocol",
+      "type": "integer"
+    },
+    "type": {
+      "const": "session.ready",
+      "default": "session.ready",
+      "title": "Type",
+      "type": "string"
+    },
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "workspace": {
+      "$ref": "#/$defs/WorkspaceInfo"
+    },
+    "mode": {
+      "$ref": "#/$defs/PolicyMode"
+    }
+  },
+  "required": [
+    "session_id",
+    "workspace",
+    "mode"
+  ],
+  "title": "SessionReady",
+  "type": "object"
+}

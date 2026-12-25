@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "enum": [
+        "not_found",
+        "not_a_file",
+        "not_a_directory",
+        "is_a_directory",
+        "is_a_file",
+        "denied",
+        "too_large",
+        "binary",
+        "invalid_argument",
+        "no_match",
+        "ambiguous",
+        "io_error",
+        "unknown"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": 1,
+      "default": 1,
+      "title": "Protocol",
+      "type": "integer"
+    },
+    "type": {
+      "const": "tool.result",
+      "default": "tool.result",
+      "title": "Type",
+      "type": "string"
+    },
+    "turn_id": {
+      "minLength": 1,
+      "title": "Turn Id",
+      "type": "string"
+    },
+    "call_id": {
+      "minLength": 1,
+      "title": "Call Id",
+      "type": "string"
+    },
+    "tool": {
+      "minLength": 1,
+      "title": "Tool",
+      "type": "string"
+    },
+    "ok": {
+      "title": "Ok",
+      "type": "boolean"
+    },
+    "output": {
+      "default": "",
+      "title": "Output",
+      "type": "string"
+    },
+    "error_code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "truncated": {
+      "default": false,
+      "title": "Truncated",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "turn_id",
+    "call_id",
+    "tool",
+    "ok"
+  ],
+  "title": "ToolResultEvent",
+  "type": "object"
+}
