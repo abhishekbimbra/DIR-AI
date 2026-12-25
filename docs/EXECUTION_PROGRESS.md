@@ -13,7 +13,7 @@ Updated at every checkpoint gate. Tests are cumulative.
 | CP6 | done | 253 tests, 88% cov; native tool-calling loop + schema tool defs; agent/schemas 100% branch |
 | CP7 | done | 310 tests, 89% cov; async no-shell command runner, timeout kill, UTF-8 bounded output, `ErrorCode.TIMEOUT`; command 100% branch |
 | CP8 | done | 330 tests; bounded project rules + repo map + symbol outlines; context 100% branch |
-| CP9 | not started | — |
+| CP9 | done | 386 tests; loopback WS server, handshake/auth/close codes, per-session loop + approvals + policy; server 100% branch |
 | Live | not started | — |
 
 Frontend note: the FE0 Electron shell (`frontend/`) was started early at the

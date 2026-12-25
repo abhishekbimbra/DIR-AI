@@ -1,0 +1,33 @@
+"""Local loopback WebSocket server implementing the DIR-AI protocol v1."""
+
+from dir_ai.server.server import (
+    CLOSE_AUTH_FAILED,
+    CLOSE_HANDSHAKE_TIMEOUT,
+    CLOSE_INTERNAL_ERROR,
+    CLOSE_NORMAL,
+    CLOSE_PROTOCOL_ERROR,
+    DEFAULT_APPROVAL_TIMEOUT,
+    DEFAULT_HANDSHAKE_TIMEOUT,
+    HOST,
+    INTERNAL_ERROR_MESSAGE,
+    MAX_DELTA_CHARS,
+    MAX_ERROR_CHARS,
+    MAX_FRAME_BYTES,
+    DirAiServer,
+)
+
+__all__ = [
+    "CLOSE_AUTH_FAILED",
+    "CLOSE_HANDSHAKE_TIMEOUT",
+    "CLOSE_INTERNAL_ERROR",
+    "CLOSE_NORMAL",
+    "CLOSE_PROTOCOL_ERROR",
+    "DEFAULT_APPROVAL_TIMEOUT",
+    "DEFAULT_HANDSHAKE_TIMEOUT",
+    "HOST",
+    "INTERNAL_ERROR_MESSAGE",
+    "MAX_DELTA_CHARS",
+    "MAX_ERROR_CHARS",
+    "MAX_FRAME_BYTES",
+    "DirAiServer",
+]

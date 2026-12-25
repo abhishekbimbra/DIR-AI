@@ -117,6 +117,53 @@ Every deviation from the development plans is recorded here with a reason.
   Non-rule files are never read for content. The generated prompt states that
   repository context cannot override sandbox, approval, or security rules.
 
+## CP9
+
+- **The loopback WebSocket server lives in `dir_ai/server/`.** `DirAiServer`
+  binds `127.0.0.1` only (port `0` picks a free port) and serves one
+  independent session per connection. Clients resolve it from
+  `server.url` / printed `[DIR-AI] Listening on ws://127.0.0.1:<port>`.
+  `dir-ai-server` (`python -m dir_ai.server`) accepts `--fake-llm`,
+  `--provider`, `--model`, and `--port`, and reads the per-launch token from
+  `DIRAI_AUTH_TOKEN`. A missing or blank token is refused with exit code 2
+  before any socket is opened.
+- **Handshake errors are explicit and never echo input.** Malformed JSON,
+  non-object frames, bad UTF-8, unknown first frames, invalid
+  `session.start` fields, and unsupported protocol versions send `error` and
+  close `4400`; a missing/wrong token closes `4401` after the auth check, so
+  protocol details are not leaked to unauthenticated clients. A silent client
+  is closed with `4408` after 10 seconds. `session.start` workspaces are
+  resolved and opened through `SandboxPolicy`; missing paths and files return
+  `invalid_workspace` with close `4400`. A second `session.start` on a live
+  connection returns `already_started` without closing.
+- **Each session gets its own sandbox, approval handler, executor, provider
+  client, and `AgentLoop`.** The system prompt combines `SYSTEM_PROMPT` with
+  `build_project_context(sandbox)`, so rules and the repo map are per
+  workspace. The provider client is created per `session.start`, allowing
+  `--fake-llm`/scripted fake factories in tests and keeping real provider keys
+  server-side. Approval requests flow through `RemoteApprovalHandler`
+  (default 60 s timeout denies) wrapped by `EventApprovalHandler`; decisions
+  for unknown, duplicate, or expired requests are ignored.
+- **One turn per connection at a time.** Turns run as background tasks while
+  the receive loop keeps processing `approval.decision`, `policy.set`, and
+  `session.start`; a second `chat.send` while a turn is active returns
+  `error(busy)` with the rejected `turn_id` and does not disturb the active
+  turn. `policy.set` replaces the executor's `ApprovalPolicy` immediately and
+  emits `policy.changed` even mid-turn. Unexpected loop failures emit a fixed
+  `internal_error` message plus `turn.done(status="error")`, never exception
+  details.
+- **Outbound frames stay bounded.** Assistant deltas longer than 8 000
+  characters are split into multiple `assistant.delta` events sharing the
+  same `message_id`; error messages over 4 000 characters are clipped with
+  ` [truncated]`. WebSocket send failures mark the session closed so a
+  disconnected client is not retried, and disconnect cancels the active turn
+  task. Binary frames are accepted when they decode as UTF-8 JSON objects.
+- **Tests opt in to loopback sockets.** `tests/unit/test_server.py` and
+  `tests/unit/test_server_cli.py` use `pytest.mark.enable_socket`; all other
+  tests keep the `--disable-socket` default. CLI tests cover missing tokens,
+  configuration errors, `--fake-llm` without provider keys, startup errors,
+  and cancellation cleanup.
+
 ## Cross-cutting
 
 - **Backend tests run on Windows as well as Linux.** Test fixtures write LF

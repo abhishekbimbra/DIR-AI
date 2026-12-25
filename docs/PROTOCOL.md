@@ -9,8 +9,14 @@ Schemas in `docs/schema/` are generated from those models by
 
 - **Endpoint:** `ws://127.0.0.1:<port>` — loopback only. The server never binds
   any other interface.
-- **Framing:** one UTF-8 JSON object per WebSocket text frame. Every event has a
-  string `type` and `"protocol": 1`. Unknown fields are rejected.
+- **Framing:** one UTF-8 JSON object per WebSocket message. Every event has a
+  string `type` and `"protocol": 1`. Unknown fields are rejected. Text frames
+  are canonical; binary frames are accepted when they decode as a UTF-8 JSON
+  object. Malformed frames after `session.start` return `error` without closing
+  the connection. Oversized assistant deltas are split into multiple
+  `assistant.delta` events (at most 8 000 characters each) that share one
+  `message_id`; error messages are clipped to 4 000 characters plus
+  ` [truncated]`.
 - **Authentication:** the Electron main process generates a random per-launch
   token, passes it to the backend through the `DIRAI_AUTH_TOKEN` environment
   variable, and hands it to the renderer through the preload bridge
