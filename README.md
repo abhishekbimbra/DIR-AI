@@ -6,8 +6,9 @@ Electron desktop frontend second.
 The backend is developed against two checkpoint plans:
 
 - Backend plan: CP0 → CP9, then live validation.
-- Electron plan: FE0 → FE5. It normally starts after `cp9-done`; the FE0 shell
-  has been started early with a demo adapter (see `docs/PLAN_CHANGES.md`).
+- Electron plan: FE0 → FE5. The FE0 shell and its FE1 local-backend
+  integration are in place against the real CP9 WebSocket protocol (see
+  `docs/PLAN_CHANGES.md`).
 
 Both plans live in `plans/` on the development machine (ignored by git). The
 committed source of truth for the protocol is `docs/PROTOCOL.md` plus
@@ -31,16 +32,25 @@ Copy-Item .env.example .env   # add a provider key, or use a local provider
 .venv\Scripts\python.exe -m dir_ai             # interactive CLI
 ```
 
-## Desktop frontend (Electron shell)
+## Desktop frontend (Electron)
+
+Set up the Python environment above first, then install Node 20+ dependencies:
 
 ```powershell
 cd frontend
 npm install
-npm run dev      # Vite dev server + Electron window (demo adapter)
+npm run dev      # Vite dev server + Electron window; spawns the local fake-LLM backend
 npm run build    # typecheck + production bundle
+npm run start    # launch Electron against the built bundle
+npm run test:e2e       # browser Playwright suite against real --fake-llm backends
+npm run test:electron  # real Electron main/preload smoke test
 ```
 
-See `frontend/README.md` and `docs/ENV_SETUP.md`.
+No provider keys are needed: Electron main automatically spawns
+`.venv` Python with `python -m dir_ai.server --fake-llm --port 0` and passes a
+per-launch auth token only in the child environment. Set `DIRAI_PYTHON` to
+override the interpreter or `DIRAI_BACKEND_REAL=1` to skip `--fake-llm` for a
+configured real provider. See `frontend/README.md` and `docs/ENV_SETUP.md`.
 
 Local providers need no key:
 
@@ -87,9 +97,11 @@ dir_ai/
   agent/           native tool-calling loop (CP6)
   context.py       repo map and project rules (CP8)
   server/          localhost WebSocket protocol (CP9)
-frontend/          Electron + React + TypeScript desktop shell (FE0)
-  electron/        main process and preload bridge
-  src/             UI shell, types, demo adapter
+frontend/          Electron + React + TypeScript desktop app (FE0/FE1)
+  electron/        main process, backend lifecycle, preload bridge
+  src/             UI, protocol v1 WebSocket client, session state
+  tests/           Playwright browser e2e against real fake-LLM backends
+  tests-electron/  real Electron main/preload smoke test
 tests/
   unit/ integration/ contract/ e2e_fake/ live/ fixtures/
 ```

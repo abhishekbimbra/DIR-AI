@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import type { KeyboardEvent } from "react";
-import type { AppInfo, PolicyMode, Workspace } from "../types";
-import { POLICY_OPTIONS } from "../lib/demoBackend";
+import type { AppInfo, ConnectionStatus, PolicyMode, Workspace } from "../types";
+import { POLICY_OPTIONS } from "../lib/sessionOptions";
 import { BrandMark } from "./BrandMark";
 import { ArrowUpRightIcon, CheckIcon, EyeIcon, FolderIcon, LockIcon, SparkIcon } from "./Icons";
 
@@ -9,6 +9,8 @@ interface SidebarProps {
   workspace: Workspace | null;
   policyMode: PolicyMode;
   appInfo: AppInfo | null;
+  connectionStatus: ConnectionStatus;
+  sessionError: string | null;
   onPolicyChange: (mode: PolicyMode) => void;
   onPickWorkspace: () => void;
 }
@@ -19,15 +21,43 @@ const POLICY_ICONS: Record<PolicyMode, typeof SparkIcon> = {
   "read-only": LockIcon,
 };
 
+const GUARDRAIL_LABELS: Record<ConnectionStatus, { title: string; tag: string }> = {
+  idle: { title: "Sandbox ready", tag: "Local" },
+  connecting: { title: "Opening session", tag: "Local" },
+  ready: { title: "Sandbox locked", tag: "Live" },
+  error: { title: "Session offline", tag: "Offline" },
+  closed: { title: "Session closed", tag: "Offline" },
+};
+
+function guardrailNote(
+  connectionStatus: ConnectionStatus,
+  sessionError: string | null,
+): string {
+  if (connectionStatus === "ready") {
+    return "Loopback session active. Every mutation and command stops at the gate.";
+  }
+  if (connectionStatus === "connecting") {
+    return "Starting the local backend and authenticating this window.";
+  }
+  if (connectionStatus === "error" || connectionStatus === "closed") {
+    return sessionError ?? "Reconnect from the top bar to continue.";
+  }
+  return "Choose a workspace to open a sandboxed session.";
+}
+
 export function Sidebar({
   workspace,
   policyMode,
   appInfo,
+  connectionStatus,
+  sessionError,
   onPolicyChange,
   onPickWorkspace,
 }: SidebarProps) {
   const activePolicy = POLICY_OPTIONS.find((option) => option.value === policyMode);
   const policyRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const guardrail = GUARDRAIL_LABELS[connectionStatus];
+  const offline = connectionStatus === "error" || connectionStatus === "closed";
 
   function handlePolicyKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const isNext = event.key === "ArrowDown" || event.key === "ArrowRight";
@@ -125,11 +155,11 @@ export function Sidebar({
             03
           </span>
         </p>
-        <div className="guardrail-card">
+        <div className={`guardrail-card${offline ? " is-offline" : ""}`}>
           <div className="guardrail-head">
             <span className="status-dot" aria-hidden="true" />
-            <strong>Sandbox ready</strong>
-            <span className="guardrail-tag">Demo</span>
+            <strong>{guardrail.title}</strong>
+            <span className="guardrail-tag">{guardrail.tag}</span>
           </div>
           <dl className="guardrail-list">
             <div>
@@ -137,22 +167,20 @@ export function Sidebar({
               <dd>{workspace ? "bound" : "unbound"}</dd>
             </div>
             <div>
-              <dt>Network</dt>
-              <dd>blocked</dd>
+              <dt>Channel</dt>
+              <dd>{connectionStatus === "ready" ? "loopback" : connectionStatus}</dd>
             </div>
             <div>
               <dt>Gate</dt>
               <dd>{policyMode}</dd>
             </div>
           </dl>
-          <p className="guardrail-note">
-            Local simulation until the CP9 WebSocket transport lands.
-          </p>
+          <p className="guardrail-note">{guardrailNote(connectionStatus, sessionError)}</p>
         </div>
       </section>
 
       <footer className="sidebar-footer">
-        <span>FE0 desktop preview</span>
+        <span>Local desktop session</span>
         <span>
           {appInfo ? `${appInfo.platform} · Electron ${appInfo.electron}` : "browser preview"}
         </span>

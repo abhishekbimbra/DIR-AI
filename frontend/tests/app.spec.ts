@@ -1,16 +1,11 @@
-import { expect, test } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { openApp, openBoundApp, test } from "./helpers";
 
-/**
- * Skip the intro for tests that are not about it. The boot overlay plays once
- * per session; marking the session as booted matches an ordinary second launch.
- */
-async function openApp(page: Page) {
-  await page.addInitScript(() => {
-    window.sessionStorage.setItem("dir-ai:booted", "1");
-  });
-  await page.goto("/");
-  await expect(page.locator(".app-shell")).toHaveClass(/is-ready/);
+function systemLine(page: Page, text: string) {
+  return page.locator(".message-system").filter({ hasText: text });
 }
 
 test.describe("boot sequence", () => {
@@ -47,23 +42,29 @@ test.describe("workspace shell", () => {
   test("renders the welcome stage and default policy", async ({ page }) => {
     await expect(page).toHaveTitle("DIR-AI");
     await expect(page.getByRole("heading", { name: "DIR-AI" })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /Read the room\./ }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Read the room\./ })).toBeVisible();
     await expect(page.getByText("Unbound workspace")).toBeVisible();
     await expect(page.getByRole("radio", { name: "Auto-read" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    await expect(page.locator(".composer textarea")).toBeEnabled();
+    await expect(page.locator(".composer textarea")).toBeDisabled();
+    await expect(page.locator(".composer textarea")).toHaveAttribute(
+      "placeholder",
+      /Choose a workspace/,
+    );
     await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
+    await expect(page.locator(".badge-status")).toContainText("Session · idle");
   });
 
-  test("selects the browser preview folder when no bridge is present", async ({ page }) => {
+  test("keeps browser preview offline when no desktop bridge is present", async ({ page }) => {
     await page.getByRole("button", { name: /Choose a folder/ }).click();
     await expect(page.getByRole("heading", { name: "browser-preview" })).toBeVisible();
     await expect(page.getByRole("button", { name: /browser-preview/ })).toBeVisible();
     await expect(page.locator(".sidebar-footer")).toContainText("browser preview");
+    await expect(page.locator(".badge-status")).toContainText("Session · offline");
+    await expect(systemLine(page, "Session unavailable")).toBeVisible();
+    await expect(page.locator(".composer textarea")).toBeDisabled();
   });
 
   test("supports arrow-key navigation across policy radios", async ({ page }) => {
@@ -75,9 +76,7 @@ test.describe("workspace shell", () => {
     await page.keyboard.press("ArrowDown");
     await expect(readOnly).toBeFocused();
     await expect(readOnly).toHaveAttribute("aria-checked", "true");
-    await expect(page.locator(".policy-description")).toContainText(
-      "Inspection only",
-    );
+    await expect(page.locator(".policy-description")).toContainText("Inspection only");
     await expect(page.locator(".panel-heading")).toContainText("Read-only");
     await expect(page.locator(".gate-list")).toContainText("denied");
 
@@ -149,8 +148,21 @@ test.describe("workspace shell", () => {
     );
     await context.close();
   });
+});
 
-  test("focuses the composer with Ctrl+K and sends with Enter", async ({ page }) => {
+test.describe("live local session", () => {
+  test("binds a real workspace and streams a fake-LLM reply", async ({
+    page,
+    backend,
+    workspace,
+  }) => {
+    await openBoundApp(page, backend, workspace);
+
+    await expect(page.locator(".guardrail-card")).toContainText("Sandbox locked");
+    await expect(page.locator(".guardrail-card")).toContainText("Live");
+    await expect(page.locator(".topbar-badge").first()).toContainText("Sandbox · locked");
+    await expect(page.locator(".workspace-card")).toContainText(workspace);
+
     const input = page.getByRole("textbox", { name: "Message DIR-AI" });
     await page.keyboard.press("Control+K");
     await expect(input).toBeFocused();
@@ -160,68 +172,215 @@ test.describe("workspace shell", () => {
     await page.keyboard.press("Enter");
 
     await expect(page.locator(".message-user")).toContainText("Hello there");
-    await expect(page.locator(".message-assistant")).toContainText("Local demo turn", {
-      timeout: 5_000,
-    });
+    await expect(page.locator(".message-assistant")).toContainText(
+      "DIR-AI fake model is active.",
+      { timeout: 10_000 },
+    );
     await expect(input).toHaveValue("");
     await expect(input).toBeFocused();
+    await expect(page.locator(".message-assistant .streaming-caret")).toHaveCount(0);
+
+    // The per-launch token authenticates the socket, never the document.
+    const html = await page.content();
+    expect(html).not.toContain(backend.token);
+  });
+
+  test("shows an offline state after startup failure and reconnects", async ({
+    page,
+    backend,
+    workspace,
+  }) => {
+    await openBoundApp(page, backend, workspace, { failAttempts: 1, expectReady: false });
+    await expect(page.locator(".badge-status")).toContainText("Session · offline");
+    await expect(systemLine(page, "Session unavailable")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reconnect" })).toBeVisible();
+    await expect(page.locator(".composer textarea")).toBeDisabled();
+
+    await page.getByRole("button", { name: "Reconnect" }).click();
+    await expect(page.locator(".badge-status")).toContainText("Session · ready");
+    await expect(page.locator(".topbar-heading h2")).toHaveText(path.basename(workspace));
+    await expect(page.locator(".composer textarea")).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Reconnect" })).toHaveCount(0);
+    expect(await page.content()).not.toContain(backend.token);
+  });
+
+  test("keeps the approval gate clear while a turn is streaming", async ({
+    page,
+    backend,
+    workspace,
+  }) => {
+    await openBoundApp(page, backend, workspace);
+    await page.getByRole("button", { name: /Map the workspace/ }).click();
+    await expect(page.locator(".message-user")).toContainText("Explain this workspace layout");
+    await expect(page.locator(".message-assistant")).toContainText("README.md", {
+      timeout: 10_000,
+    });
+    await expect(page.locator(".approval-active")).toHaveCount(0);
+    await expect(systemLine(page, "Tool · list_directory · done")).toBeVisible();
+    await expect(page.locator(".composer textarea")).toBeEnabled();
   });
 });
 
 test.describe("approval gate", () => {
-  test.beforeEach(async ({ page }) => {
-    await openApp(page);
-  });
-
-  test("holds a write diff until approved, then records the decision", async ({ page }) => {
+  test("holds a write diff until approved, then records the decision", async ({
+    page,
+    backend,
+    workspace,
+  }) => {
+    await openBoundApp(page, backend, workspace);
     await page.getByRole("button", { name: /Draft a precise edit/ }).click();
 
     await expect(page.locator(".message-user")).toContainText(
       "Add a helper to src/greeter.py",
     );
-    await expect(page.locator(".approval-active")).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator(".approval-active")).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(".panel-status-held")).toHaveText("Held");
-    await expect(page.locator(".approval-target")).toHaveText("src/greeter.py");
+    await expect(page.locator(".kind-chip")).toHaveText("Write");
+    await expect(page.locator(".approval-target")).toHaveText("dirai-demo.txt");
+    await expect(page.locator(".approval-heading h3")).toContainText(
+      "Write new file: dirai-demo.txt",
+    );
     await expect(page.locator(".diff-shell")).toBeVisible();
-    await expect(page.locator(".diff-stat-add")).toHaveText("+4");
-    await expect(page.locator(".diff-stat-remove")).toHaveText("−1");
+    await expect(page.locator(".diff-stat-add")).toHaveText("+1");
+    await expect(page.locator(".diff-stat-remove")).toHaveText("−0");
+    await expect(page.locator(".diff-view")).toContainText(
+      "Created by the DIR-AI fake model.",
+    );
 
     const input = page.locator(".composer textarea");
     await expect(input).toBeDisabled();
     await expect(input).toHaveAttribute("placeholder", /Resolve the pending request/);
+    const pendingPath = path.join(workspace, "dirai-demo.txt");
+    expect(fs.existsSync(pendingPath)).toBe(false);
 
     await page.getByRole("button", { name: "Approve change" }).click();
     await expect(page.locator(".approval-active")).toHaveCount(0);
     await expect(page.locator(".empty-approval")).toContainText("Gate is clear");
-    await expect(page.locator(".message-system").last()).toContainText(
-      "Approval recorded · write · src/greeter.py",
-    );
+    await expect(systemLine(page, "Approval recorded · write · dirai-demo.txt")).toBeVisible();
+    await expect(systemLine(page, "Tool · write_file · done")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".message-assistant")).toContainText("write_file", {
+      timeout: 10_000,
+    });
+    await expect(page.locator(".message-assistant .streaming-caret")).toHaveCount(0);
     await expect(input).toBeEnabled();
+    expect(fs.readFileSync(pendingPath, "utf8")).toBe("Created by the DIR-AI fake model.\n");
   });
 
-  test("denies a command request and leaves the workspace untouched", async ({ page }) => {
+  test("denies a command request and leaves the workspace untouched", async ({
+    page,
+    backend,
+    workspace,
+  }) => {
+    await openBoundApp(page, backend, workspace);
     await page.getByRole("button", { name: /Run a guarded check/ }).click();
-    await expect(page.locator(".approval-active")).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator(".approval-active")).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(".kind-chip")).toHaveText("Command");
-    await expect(page.locator(".command-view pre")).toContainText("npm test");
+    await expect(page.locator(".command-view pre")).toContainText(
+      "DIR-AI fake command completed",
+    );
+    await expect(page.locator(".approval-heading h3")).toContainText("Run command:");
+    await expect(page.locator(".approval-reason")).toHaveText(
+      "Verify command execution in fake mode.",
+    );
 
     await page.getByRole("button", { name: "Deny" }).click();
     await expect(page.locator(".approval-active")).toHaveCount(0);
-    await expect(page.locator(".message-system").last()).toContainText(
-      "Request denied · command · npm",
-    );
+    await expect(systemLine(page, "Request denied · command")).toBeVisible();
+    await expect(systemLine(page, "Tool · run_command · denied")).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.locator(".message-assistant")).toContainText("run_command could not complete", {
+      timeout: 10_000,
+    });
+    await expect(page.locator(".message-assistant .streaming-caret")).toHaveCount(0);
+    await expect(page.locator(".composer textarea")).toBeEnabled();
+    expect(fs.readdirSync(workspace)).toEqual(["README.md"]);
   });
 
-  test("read-only policy refuses mutations without opening the gate", async ({ page }) => {
+  test("read-only policy refuses mutations without opening the gate", async ({
+    page,
+    backend,
+    workspace,
+  }) => {
+    await openBoundApp(page, backend, workspace);
     await page.getByRole("radio", { name: "Read-only" }).click();
-    await page.getByRole("button", { name: /Draft a precise edit/ }).click();
-
-    await expect(page.locator(".message-assistant")).toContainText(
-      "Read-only policy is active",
-      { timeout: 5_000 },
+    await expect(page.getByRole("radio", { name: "Read-only" })).toHaveAttribute(
+      "aria-checked",
+      "true",
     );
+    await expect(page.locator(".panel-heading")).toContainText("Read-only");
+
+    await page.getByRole("button", { name: /Draft a precise edit/ }).click();
+    await expect(systemLine(page, "Tool · write_file · denied")).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.locator(".message-assistant")).toContainText("read-only", {
+      timeout: 10_000,
+    });
+    await expect(page.locator(".message-assistant")).toContainText("write_file");
     await expect(page.locator(".approval-active")).toHaveCount(0);
     await expect(page.locator(".empty-approval")).toBeVisible();
+    await expect(page.locator(".message-assistant .streaming-caret")).toHaveCount(0);
+    expect(fs.existsSync(path.join(workspace, "dirai-demo.txt"))).toBe(false);
+  });
+
+  test("ask-all policy routes reads through the approval gate", async ({
+    page,
+    backend,
+    workspace,
+  }) => {
+    await openBoundApp(page, backend, workspace);
+    await page.getByRole("radio", { name: "Ask all" }).click();
+    await expect(page.getByRole("radio", { name: "Ask all" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(page.locator(".panel-heading")).toContainText("Ask all");
+
+    await page.getByRole("button", { name: /Map the workspace/ }).click();
+    await expect(page.locator(".approval-active")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".kind-chip")).toHaveText("Read");
+    await expect(page.locator(".approval-target")).toHaveText(".");
+    await expect(page.locator(".approval-heading h3")).toContainText("Read existing file: .");
+    await expect(page.getByRole("button", { name: "Allow read" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Allow read" }).click();
+    await expect(page.locator(".approval-active")).toHaveCount(0);
+    await expect(systemLine(page, "Approval recorded · read · .")).toBeVisible();
+    await expect(systemLine(page, "Tool · list_directory · done")).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.locator(".message-assistant")).toContainText("README.md", {
+      timeout: 10_000,
+    });
+    await expect(page.locator(".message-assistant .streaming-caret")).toHaveCount(0);
+  });
+
+  test("keeps a pending approval reachable after a live policy change", async ({
+    page,
+    backend,
+    workspace,
+  }) => {
+    await openBoundApp(page, backend, workspace);
+    await page.getByRole("radio", { name: "Ask all" }).click();
+    await expect(page.getByRole("radio", { name: "Ask all" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await page.getByRole("button", { name: /Draft a precise edit/ }).click();
+    await expect(page.locator(".approval-active")).toBeVisible({ timeout: 10_000 });
+
+    await page.getByRole("radio", { name: "Read-only" }).click();
+    await expect(page.locator(".panel-heading")).toContainText("Policy · Read-only");
+    await expect(page.locator(".approval-active")).toBeVisible();
+
+    await page.getByRole("button", { name: "Deny" }).click();
+    await expect(page.locator(".approval-active")).toHaveCount(0);
+    await expect(systemLine(page, "Request denied · write · dirai-demo.txt")).toBeVisible();
+    await expect(page.locator(".message-assistant")).toContainText("write_file could not complete", {
+      timeout: 10_000,
+    });
+    expect(fs.existsSync(path.join(workspace, "dirai-demo.txt"))).toBe(false);
   });
 });
 

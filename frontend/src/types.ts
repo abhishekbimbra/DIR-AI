@@ -1,5 +1,7 @@
 export type PolicyMode = "ask-all" | "auto-read" | "read-only";
 
+export type ConnectionStatus = "idle" | "connecting" | "ready" | "error" | "closed";
+
 export interface Workspace {
   path: string;
   name: string;
@@ -13,6 +15,11 @@ export interface AppInfo {
   isPackaged: boolean;
 }
 
+export interface BackendConnection {
+  url: string;
+  token: string;
+}
+
 export type MessageRole = "user" | "assistant" | "system";
 
 export interface Message {
@@ -20,6 +27,7 @@ export interface Message {
   role: MessageRole;
   content: string;
   createdAt: string;
+  streaming?: boolean;
 }
 
 export type ApprovalKind = "read" | "write" | "edit" | "command";
@@ -32,8 +40,12 @@ export interface PendingApproval {
   diff?: string;
   command?: string[];
   cwd?: string;
+  timeout?: number;
   reason?: string;
   isNew?: boolean;
+  overwrite?: boolean;
+  noop?: boolean;
+  truncated?: boolean;
 }
 
 export type SuggestionTone = "cyan" | "violet" | "amber";
@@ -46,13 +58,9 @@ export interface Suggestion {
   tone: SuggestionTone;
 }
 
-export interface DemoReply {
-  assistant: string;
-  approval?: PendingApproval;
-}
-
 export interface DirAiBridge {
   platform: string;
   selectWorkspace: () => Promise<Workspace | null>;
   getAppInfo: () => Promise<AppInfo>;
+  getBackendConnection: () => Promise<BackendConnection>;
 }

@@ -16,6 +16,10 @@ Updated at every checkpoint gate. Tests are cumulative.
 | CP9 | done | 386 tests; loopback WS server, handshake/auth/close codes, per-session loop + approvals + policy; server 100% branch |
 | Live | not started | — |
 
-Frontend note: the FE0 Electron shell (`frontend/`) was started early at the
-user's request while CP4 is still next. It uses a local demo adapter until the
-CP9 WebSocket protocol exists. Recorded in `docs/PLAN_CHANGES.md`.
+Frontend note: the Electron shell (`frontend/`) was started early as FE0 and
+now connects to the real CP9 loopback WebSocket server through the FE1
+integration (`BackendClient`, main-process backend spawn/token lifecycle,
+approval/policy/tool streaming UI). Browser Playwright e2e and the real Electron
+smoke test run against local `--fake-llm` backends; no provider keys are
+required. Frontend packaging (FE5) and live provider validation remain open.
+Recorded in `docs/PLAN_CHANGES.md`.

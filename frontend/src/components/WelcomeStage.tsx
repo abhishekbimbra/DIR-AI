@@ -1,5 +1,5 @@
 import type { PolicyMode, Workspace } from "../types";
-import { POLICY_LABELS, SUGGESTIONS } from "../lib/demoBackend";
+import { POLICY_LABELS, SUGGESTIONS } from "../lib/sessionOptions";
 import { BrandMark } from "./BrandMark";
 import { ArrowUpRightIcon } from "./Icons";
 

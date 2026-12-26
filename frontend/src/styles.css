@@ -889,6 +889,16 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
+.guardrail-card.is-offline .status-dot {
+  background: var(--red);
+  box-shadow: 0 0 0 3px var(--red-tint);
+}
+
+.guardrail-card.is-offline .guardrail-tag {
+  border-color: var(--red-border);
+  color: var(--red);
+}
+
 .guardrail-list {
   display: flex;
   flex-direction: column;
@@ -1033,7 +1043,7 @@ button:focus-visible {
   background: var(--green);
 }
 
-.badge-demo {
+.badge-status {
   border-color: var(--amber-border);
   background: var(--amber-tint);
   color: var(--amber);
@@ -1043,9 +1053,54 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
-.badge-demo svg {
+.badge-status svg {
   width: 11px;
   height: 11px;
+}
+
+.badge-status.badge-ready {
+  border-color: var(--green-border);
+  background: var(--green-tint);
+  color: var(--green);
+}
+
+.badge-status.badge-idle {
+  border-color: var(--line);
+  background: var(--glass-tint);
+  color: var(--muted);
+}
+
+.badge-status.badge-error,
+.badge-status.badge-closed {
+  border-color: var(--red-border);
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+.topbar-retry {
+  padding: 5px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--glass-tint);
+  backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-sheen);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
+}
+
+.topbar-retry:hover {
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+
+.topbar-retry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .theme-toggle {
@@ -1633,6 +1688,23 @@ button:focus-visible {
 
 .message-pending {
   width: auto;
+}
+
+.streaming-caret {
+  display: inline-block;
+  width: 6px;
+  height: 0.95em;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  border-radius: 1px;
+  background: var(--accent);
+  animation: caretBlink 1s steps(2, start) infinite;
+}
+
+@keyframes caretBlink {
+  to {
+    opacity: 0;
+  }
 }
 
 .thinking {

@@ -28,6 +28,8 @@ export function Transcript({ messages, busy }: TranscriptProps) {
     });
   }, [messages, busy]);
 
+  const showThinking = busy && !messages.some((message) => message.streaming);
+
   return (
     <div className="transcript" role="log" aria-live="polite" aria-relevant="additions">
       {messages.map((message) => {
@@ -44,7 +46,10 @@ export function Transcript({ messages, busy }: TranscriptProps) {
 
         const isAssistant = message.role === "assistant";
         return (
-          <article key={message.id} className={`message message-${message.role}`}>
+          <article
+            key={message.id}
+            className={`message message-${message.role}${message.streaming ? " is-streaming" : ""}`}
+          >
             <div
               className={`message-avatar ${isAssistant ? "avatar-assistant" : "avatar-user"}`}
               aria-hidden="true"
@@ -56,13 +61,18 @@ export function Transcript({ messages, busy }: TranscriptProps) {
                 <span>{ROLE_LABELS[message.role]}</span>
                 <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
               </div>
-              <div className="message-body">{renderContent(message.content)}</div>
+              <div className="message-body">
+                {message.content ? renderContent(message.content) : null}
+                {message.streaming ? (
+                  <span className="streaming-caret" aria-hidden="true" />
+                ) : null}
+              </div>
             </div>
           </article>
         );
       })}
 
-      {busy ? (
+      {showThinking ? (
         <article
           className="message message-assistant message-pending"
           aria-label="DIR-AI is composing a reply"

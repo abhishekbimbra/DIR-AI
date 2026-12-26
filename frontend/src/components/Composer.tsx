@@ -5,12 +5,13 @@ import { CommandIcon, SendIcon } from "./Icons";
 interface ComposerProps {
   disabled: boolean;
   busy: boolean;
+  placeholder: string;
   onSend: (text: string) => void;
 }
 
 const MAX_INPUT_HEIGHT = 156;
 
-export function Composer({ disabled, busy, onSend }: ComposerProps) {
+export function Composer({ disabled, busy, placeholder, onSend }: ComposerProps) {
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const canSend = !disabled && !busy && text.trim().length > 0;
@@ -63,11 +64,7 @@ export function Composer({ disabled, busy, onSend }: ComposerProps) {
           ref={inputRef}
           value={text}
           rows={1}
-          placeholder={
-            disabled
-              ? "Resolve the pending request to continue…"
-              : "Ask DIR-AI to inspect, edit, or run something…"
-          }
+          placeholder={placeholder}
           aria-label="Message DIR-AI"
           disabled={disabled}
           onChange={(event) => setText(event.target.value)}
@@ -88,8 +85,8 @@ export function Composer({ disabled, busy, onSend }: ComposerProps) {
           <kbd>Enter</kbd> newline
         </p>
         <p className="composer-hint">
-          <kbd>Ctrl</kbd>+<kbd>K</kbd> focus <span aria-hidden="true">·</span> local demo, no file
-          writes
+          <kbd>Ctrl</kbd>+<kbd>K</kbd> focus <span aria-hidden="true">·</span> sandboxed loopback
+          session
         </p>
       </div>
     </div>

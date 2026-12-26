@@ -183,3 +183,42 @@ Every deviation from the development plans is recorded here with a reason.
   demo replies and approval requests; it never touches files or the network and
   will be replaced by the authenticated WebSocket client at CP9. Backend
   checkpoint status is unchanged (CP4 remains next).
+
+## Frontend integration (FE0 → FE1)
+
+- **The demo adapter was replaced once CP9 delivered the protocol.** After
+  `cp9-done`, `frontend/src/lib/demoBackend.ts` was deleted and
+  `frontend/src/lib/backendClient.ts` now speaks the real `docs/PROTOCOL.md`
+  v1 WebSocket protocol (`session.start`, `chat.send`, `approval.decision`,
+  `policy.set`). This supersedes the temporary FE0 demo-adapter arrangement
+  above; the historical note is kept for context.
+- **Electron main spawns and owns the local backend.** It generates a fresh
+  24-byte hex launch token per spawn, starts `<python> -m dir_ai.server
+  --port 0 --fake-llm`, passes the token only via the child's
+  `DIRAI_AUTH_TOKEN` environment, parses the printed loopback URL, and stops
+  the process tree on `before-quit` (Windows uses `taskkill /T /F`). Python is
+  resolved from `DIRAI_PYTHON`, then the repository `.venv`, then `PATH`.
+  `--fake-llm` is the default so the desktop app and all frontend tests need no
+  provider keys; `DIRAI_BACKEND_REAL=1` opts into configured real providers.
+- **The token reaches the renderer only through the guarded preload bridge.**
+  `window.dirAi.getBackendConnection()` returns `{ url, token }` to the trusted
+  frame; `BackendClient` sends it once in `session.start` and never logs or
+  renders it. Backend stderr kept for startup diagnostics is redacted of the
+  token. Renderer IPC handlers reject frames outside the dev server URL or the
+  exact built `dist/index.html` file URL.
+- **Browser e2e tests run against real fake-LLM backends.** Each Playwright
+  test starts its own `python -m dir_ai.server --fake-llm --port 0` with a fresh
+  token and temp workspace, and injects a same-shape `window.dirAi` bridge via
+  `addInitScript` because browser preview has no Electron preload. No
+  test-only code path exists in the app. The separate Electron smoke test
+  (`npm run test:electron`, `tests-electron/electron.spec.ts`) launches the real
+  main/preload/built bundle and verifies spawn, sandboxing, approval-gated file
+  writes, streaming chat, and token absence from the DOM.
+- **Playwright browser preview moved to port 4317 with no server reuse.** Port
+  4173 was occupied by an unrelated local server, causing tests to hit the
+  wrong app. The config now uses `127.0.0.1:4317`, `--strictPort`, and
+  `reuseExistingServer: false`.
+- **Local `error(busy)` recovers the UI gate.** The server rejects a second
+  turn while one is active without sending `turn.done`; the client treats a
+  `busy` or `invalid_turn` error for the active turn as terminal so the
+  composer does not remain locked.

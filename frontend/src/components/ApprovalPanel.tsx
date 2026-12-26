@@ -1,5 +1,5 @@
 import type { PendingApproval, PolicyMode } from "../types";
-import { POLICY_LABELS } from "../lib/demoBackend";
+import { POLICY_LABELS } from "../lib/sessionOptions";
 import { CheckIcon, ShieldIcon, XIcon } from "./Icons";
 
 interface ApprovalPanelProps {
@@ -185,7 +185,8 @@ export function ApprovalPanel({
           </button>
         </div>
         <p className="approval-footnote">
-          Demo mode · your decision is logged locally, no files are changed.
+          Held locally · your decision is sent to the backend before the tool runs inside the
+          sandbox.
         </p>
       </div>
     </section>

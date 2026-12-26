@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PREVIEW_URL = "http://127.0.0.1:4173";
+const PREVIEW_URL = "http://127.0.0.1:4317";
 
 export default defineConfig({
   testDir: "./tests",
@@ -24,9 +24,9 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      "npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+      "npm run build && npm run preview -- --host 127.0.0.1 --port 4317 --strictPort",
     url: PREVIEW_URL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

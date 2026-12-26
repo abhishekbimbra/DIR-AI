@@ -58,9 +58,11 @@
 ## Windows (Electron frontend)
 
 1. Clone the repository with Git (do not copy folders).
-2. Node.js 20 LTS or newer with npm (developed with Node 22 and npm 10).
-3. The FE0 shell runs before the backend WebSocket server exists. Install and
-   start it from `frontend/`:
+2. Install Python 3.13 and the backend environment from the repository root
+   (`uv sync --all-groups --python 3.13`); Electron main spawns
+   `.venv\Scripts\python.exe -m dir_ai.server` at runtime.
+3. Install Node.js 20 LTS or newer with npm (developed with Node 22 and npm 10).
+4. Install and start the desktop app from `frontend/`:
 
    ```powershell
    cd frontend
@@ -70,13 +72,20 @@
    npm run start    # load the built frontend in Electron
    ```
 
-   `npm run dev` uses a local demo adapter; no backend or provider key is
-   needed. See `frontend/README.md` for the current scope.
-4. Python is needed only for the FE5 packaging checkpoint; the backend ships as
-   a bundled executable.
-5. The Electron app will connect to `ws://127.0.0.1:<port>`; the backend binds
-   only to loopback and requires a per-launch auth token.
-6. Verify line endings: `.gitattributes` enforces LF for source files.
+   By default Electron main spawns the local backend with `--fake-llm`; no
+   provider key or external network access is needed. The launch token is
+   generated in main, passed only in `DIRAI_AUTH_TOKEN`, and never rendered.
+   Override the interpreter with `DIRAI_PYTHON`; set `DIRAI_BACKEND_REAL=1` to
+   omit `--fake-llm` and use the provider configuration from the repository
+   environment. See `frontend/README.md` for details.
+5. Frontend tests (from `frontend/`): run `npm run test:e2e` for the browser
+   suite and `npm run test:electron` for the real Electron smoke test. Both
+   spawn their own `--fake-llm` server and need the repository `.venv`; the
+   browser suite also needs `npx playwright install chromium` once.
+6. FE5 packaging (bundling the Python backend as an executable, signed
+   installers, auto-update) is still pending; for now the desktop app uses the
+   repository `.venv` at runtime.
+7. Verify line endings: `.gitattributes` enforces LF for source files.
 
 ## Fake backend
 
